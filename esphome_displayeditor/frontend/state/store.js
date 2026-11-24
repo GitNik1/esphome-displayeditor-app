@@ -52,6 +52,7 @@ export function createInitialState() {
     editingDevice: null,
     deviceSocket: null,
     deviceStates: [],
+    deviceEntities: [],
     viewerBindings: [],
     viewerBindingsRevision: null,
     viewerRuntimeSources: { devices: [] },

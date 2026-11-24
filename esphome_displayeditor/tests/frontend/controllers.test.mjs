@@ -13,6 +13,18 @@ test("devices controller aggregates details and owns admin transport", async () 
   assert.ok(calls.some(([path]) => path === "admin/device-secrets/secret"));
 });
 
+test("a rejected encryption key creates no device", async () => {
+  const calls = [];
+  const api = async (path) => {
+    calls.push(path);
+    if (path.startsWith("admin/device-secrets/")) throw new Error("invalid key");
+    return {};
+  };
+  const controller = createDevicesController(api);
+  await assert.rejects(controller.save({ id: "a", encryption_key_ref: "a" }, null, "short"), /invalid key/);
+  assert.deepEqual(calls, ["admin/device-secrets/a"]);
+});
+
 test("builder controller forwards idempotency keys", async () => {
   const calls = [];
   const controller = createBuilderController(async (path, options = {}) => { calls.push([path, options]); return { jobs: [] }; });

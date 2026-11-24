@@ -16,7 +16,7 @@
       <label class="language-switch"><span data-i18n="language.label">Sprache</span>
         <select id="language-select"><option value="de">Deutsch</option><option value="en">English</option></select>
       </label>
-      <div id="health" class="health"><span class="health-dot"></span> <span data-i18n="app.health.backend">Backend</span></div>
+      <div id="health" class="health" role="status"><span class="health-dot"></span> <span id="health-label" data-i18n="app.health.backend">Backend</span></div>
     </header>
 
     <div id="external-change-banner" class="external-change-banner hidden" role="status" aria-live="polite">
@@ -846,8 +846,12 @@
             <button class="device-subtab" data-device-panel="entities" data-i18n="devices.tab.entities">Entitäten</button>
             <button class="device-subtab" data-device-panel="states" data-i18n="devices.tab.states">Zustände</button>
             <button class="device-subtab" data-device-panel="logs" data-i18n="devices.tab.logs">Logs</button>
+            <input id="device-filter" type="search" class="device-filter hidden" data-i18n-attr="placeholder:devices.filterPlaceholder" placeholder="Filtern …">
           </nav>
-          <div id="device-info" class="device-panel active"><pre data-i18n="devices.noData">Keine Daten.</pre></div>
+          <div id="device-info" class="device-panel active">
+            <dl id="device-info-list" class="kv-list"></dl>
+            <details class="raw-json"><summary data-i18n="common.rawJson">Rohdaten (JSON)</summary><pre data-i18n="devices.noData">Keine Daten.</pre></details>
+          </div>
           <div id="device-entities" class="device-panel"><div class="empty" data-i18n="devices.noEntities">Keine Entitäten.</div></div>
           <div id="device-states" class="device-panel"><div class="empty" data-i18n="devices.noStates">Keine Zustände.</div></div>
           <div id="device-logs" class="device-panel"><pre data-i18n="devices.noLogs">Keine Logs.</pre></div>
@@ -1029,13 +1033,13 @@
       <form id="device-form">
         <div class="dialog-heading"><h2 id="device-dialog-title" data-i18n="dialog.device.addTitle">ESPHome-Gerät hinzufügen</h2><button id="close-device-dialog" data-close-dialog type="button" class="icon-button">×</button></div>
         <div class="device-form-fields">
-          <label><span data-i18n="common.id">ID</span> <input id="device-id" required maxlength="63" pattern="[a-z0-9][a-z0-9_-]{0,62}" data-i18n-attr="placeholder:device.id.placeholder" placeholder="wohnzimmer-display"></label>
+          <label><span data-i18n="common.id">ID</span> <input id="device-id" required maxlength="63" pattern="[a-z0-9][a-z0-9_\-]{0,62}" data-i18n-attr="title:device.slugHint;placeholder:device.id.placeholder" title="Kleinbuchstaben, Ziffern, _ und - (höchstens 63 Zeichen)" placeholder="wohnzimmer-display"></label>
           <label><span data-i18n="device.label.displayName">Anzeigename</span> <input id="device-name" required maxlength="80" data-i18n-attr="placeholder:device.name.placeholder" placeholder="Wohnzimmer Display"></label>
           <div class="field-row">
             <label><span data-i18n="device.label.host">Host oder IP</span> <input id="device-host" required maxlength="253" placeholder="192.168.1.42"></label>
             <label><span data-i18n="device.label.port">Port</span> <input id="device-port" required type="number" min="1" max="65535" value="6053"></label>
           </div>
-          <label><span data-i18n="device.label.keyRef">Schlüsselreferenz</span> <input id="device-key-ref" required maxlength="63" pattern="[a-z0-9][a-z0-9_-]{0,62}" data-i18n-attr="placeholder:device.id.placeholder" placeholder="wohnzimmer-display"></label>
+          <label><span data-i18n="device.label.keyRef">Schlüsselreferenz</span> <input id="device-key-ref" maxlength="63" pattern="[a-z0-9][a-z0-9_\-]{0,62}" data-i18n-attr="title:device.slugHint;placeholder:device.keyRefHint" title="Kleinbuchstaben, Ziffern, _ und - (höchstens 63 Zeichen)" placeholder="Leer lassen, um die Geräte-ID zu verwenden."></label>
           <label><span data-i18n="device.label.apiKey">API-Verschlüsselungsschlüssel</span>
             <input id="device-key" type="password" autocomplete="new-password" data-i18n-attr="placeholder:device.placeholder.keyLeaveBlank" placeholder="Bei Bearbeitung leer lassen, um ihn beizubehalten">
           </label>
