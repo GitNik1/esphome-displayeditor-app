@@ -1295,6 +1295,7 @@
             <button id="viewer-zoom-in" class="button subtle compact" data-i18n-attr="title:toolbar.viewerZoomIn" title="Vergrößern">+</button>
             <button id="viewer-fit" class="button subtle compact" data-i18n="dialog.viewer.fit">Einpassen</button>
             <button id="viewer-zoom-100" class="button subtle compact">1:1</button>
+            <span class="viewer-controls-divider" aria-hidden="true"></span>
             <label class="viewer-renderer"><span data-i18n="dialog.viewer.renderer">Renderer</span>
               <select id="viewer-renderer">
                 <option value="html" data-i18n="dialog.viewer.rendererHtml">HTML (Standard)</option>
@@ -1316,7 +1317,8 @@
               </label>
               <button id="viewer-page-next" class="button subtle compact" data-i18n-attr="title:toolbar.viewerPageNext" title="Nächste Seite">›</button>
             </div>
-            <button id="viewer-reset" class="button subtle compact" data-i18n="dialog.viewer.reset">Zurücksetzen</button>
+            <span class="viewer-controls-divider" aria-hidden="true"></span>
+            <button id="viewer-reset" class="button subtle compact" data-i18n="dialog.viewer.reset" data-i18n-attr="title:viewer.resetTitle" title="Startzustand wiederherstellen (R)">Zurücksetzen</button>
             <button id="viewer-close" class="button primary compact" data-i18n="dialog.viewer.close">Schließen</button>
           </div>
         </header>
@@ -1350,7 +1352,7 @@
             <div class="viewer-scenario-actions">
               <button id="viewer-scenario-suggestions" type="button" class="button subtle compact hidden"></button>
               <button id="viewer-scenario-cancel" type="button" class="button subtle compact" data-i18n="viewer.scenario.cancel">Abbrechen</button>
-              <button id="viewer-scenario-apply" type="button" class="button primary compact" data-i18n="viewer.scenario.apply">Übernehmen</button>
+              <button id="viewer-scenario-apply" type="button" class="button primary compact" data-i18n="viewer.scenario.apply" data-i18n-attr="title:viewer.scenario.applyTitle" title="Übernehmen (Strg+Enter)">Übernehmen</button>
             </div>
           </div>
         </section>

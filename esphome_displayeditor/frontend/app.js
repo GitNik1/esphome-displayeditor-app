@@ -124,12 +124,7 @@ import {
   summarizeAssistantProposal,
 } from "./controllers/assistant-controller.js";
 import { createJsonSocket } from "./services/websocket.js";
-import {
-  countSuggestedScenarios,
-  renderViewerScenarioButtons,
-  viewerScenarioSet,
-  viewerScenarioTemplate,
-} from "./viewer/scenarios.js";
+import { createScenarioEditor } from "./viewer/scenario-editor.js";
 import {
   applyRuntimeEvent,
   deviceTableColumns,
@@ -320,7 +315,7 @@ const viewerHistory = createViewerHistory({
   loadCurrent: async (name) => (await projectsController.load(name)).project,
   viewer: () => viewer,
   hideScenarios: () => {
-    closeViewerScenarioEditor();
+    scenarioEditor.close();
     $("#viewer-scenarios").classList.add("hidden");
   },
   reopenDialog: (name, id, compareTo) => revisionsDialog.open(name, id, compareTo),
@@ -1228,60 +1223,16 @@ async function openLiveViewer() {
     runtimeBindings: state.viewerBindings,
     runtimeSnapshot: snapshot,
   });
-  closeViewerScenarioEditor();
-  renderViewerScenarios();
+  scenarioEditor.close();
+  scenarioEditor.render();
   if (state.viewerBindings.length && state.capabilities["device.states"]) connectViewerRuntimeEvents();
 }
 
-// --- Viewer scenarios: hand-written device states (backend/viewer_scenarios.py)
-
-function renderViewerScenarios() {
-  $("#viewer-scenarios").classList.remove("hidden");
-  const { scenarios, suggestions } = viewerScenarioSet(state.project.viewer_scenarios);
-  viewer.setScenarios(scenarios);
-  renderViewerScenarioButtons(
-    $("#viewer-scenario-list"), scenarios, (scenario) => viewer.runScenario(scenario),
-    countSuggestedScenarios(suggestions),
-  );
-}
-
-function openViewerScenarioEditor() {
-  const { yaml, suggestions } = viewerScenarioSet(state.project.viewer_scenarios);
-  // A first edit starts from what the import found in the configuration.
-  $("#viewer-scenario-yaml").value = yaml || suggestions || viewerScenarioTemplate();
-  const count = countSuggestedScenarios(suggestions);
-  const insert = $("#viewer-scenario-suggestions");
-  insert.textContent = t("viewer.scenario.insertSuggestions", { count });
-  insert.classList.toggle("hidden", !count || !yaml);
-  $("#viewer-scenario-error").classList.add("hidden");
-  $("#viewer-scenario-editor").classList.remove("hidden");
-  $("#viewer-scenario-yaml").focus();
-}
-
-function closeViewerScenarioEditor() {
-  $("#viewer-scenario-editor").classList.add("hidden");
-}
-
-async function applyViewerScenarios() {
-  const yaml = $("#viewer-scenario-yaml").value;
-  const error = $("#viewer-scenario-error");
-  try {
-    const result = await api("designer/viewer-scenarios/validate", {
-      method: "POST",
-      body: JSON.stringify({ content: yaml }),
-    });
-    pushUndo();
-    const { suggestions } = viewerScenarioSet(state.project.viewer_scenarios);
-    state.project.viewer_scenarios = { yaml, scenarios: result.scenarios, suggestions };
-    markProjectDirty();
-    closeViewerScenarioEditor();
-    renderViewerScenarios();
-    toast(t("viewer.scenario.saved"));
-  } catch (/** @type {any} */ validationError) {
-    error.textContent = validationError.message;
-    error.classList.remove("hidden");
-  }
-}
+// Scenarios, their editor and the Viewer's keys: viewer/scenario-editor.js.
+const scenarioEditor = createScenarioEditor({
+  doc: document, viewer: () => viewer, state, api, t, toast,
+  beforeChange: pushUndo, changed: markProjectDirty, confirm: askConfirmation, closeViewer,
+});
 
 function connectViewerRuntimeEvents() {
   if (viewerRuntimeClient?.socket || !state.viewerRuntimeActive && !$("#viewer-dialog").open) return;
@@ -1318,6 +1269,7 @@ function stopViewerRuntimeEvents() {
 
 function closeViewer() {
   stopViewerRuntimeEvents();
+  scenarioEditor.close();
   viewer.close();
 }
 
@@ -1374,17 +1326,7 @@ function bindDesigner() {
     conditionPrompt: $("#viewer-condition-prompt"),
   });
   $("#open-viewer").addEventListener("click", openLiveViewer);
-  $("#viewer-close").addEventListener("click", closeViewer);
-  $("#viewer-reset").addEventListener("click", () => viewer.reset());
-  $("#viewer-scenario-edit").addEventListener("click", openViewerScenarioEditor);
-  $("#viewer-scenario-cancel").addEventListener("click", closeViewerScenarioEditor);
-  $("#viewer-scenario-suggestions").addEventListener("click", () => {
-    const area = $("#viewer-scenario-yaml");
-    const { suggestions } = viewerScenarioSet(state.project.viewer_scenarios);
-    area.value = `${area.value.replace(/\s*$/, "")}\n\n${suggestions}`;
-    $("#viewer-scenario-suggestions").classList.add("hidden");
-  });
-  $("#viewer-scenario-apply").addEventListener("click", applyViewerScenarios);
+  scenarioEditor.bind();
   $("#viewer-page-select").addEventListener("change", (/** @type {any} */ event) => {
     viewer.setActivePage(event.target.value);
   });
@@ -1397,10 +1339,6 @@ function bindDesigner() {
   $("#viewer-renderer").addEventListener("change", (/** @type {any} */ event) => viewer.setRenderer(event.target.value));
   $("#viewer-rotation").addEventListener("change", (/** @type {any} */ event) => viewer.setRotation(event.target.value));
   $("#viewer-dialog").addEventListener("close", closeViewer);
-  $("#viewer-dialog").addEventListener("cancel", (/** @type {any} */ event) => {
-    event.preventDefault();
-    closeViewer();
-  });
   $("#canvas-width").addEventListener("change", updateCanvasSize);
   $("#canvas-height").addEventListener("change", updateCanvasSize);
   $("#new-project").addEventListener("click", newDesignerProject);

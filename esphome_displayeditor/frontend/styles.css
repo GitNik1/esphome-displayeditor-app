@@ -1014,3 +1014,8 @@ dialog::backdrop { background: #03070bc7; }
 .config-output-head[data-status="error"] strong { color: var(--danger); }
 .config-output-head strong { flex: 1; }
 .config-output-head + .output { border-top: 0; }
+
+/* --- Viewer: control groups and the active scenario ---------------------- */
+.viewer-controls-divider { align-self: stretch; width: 1px; margin: 2px 3px; background: var(--line); }
+.viewer-scenario-run.active { border-color: var(--accent); color: var(--text); background: #20c7b71f; }
+@media (max-width: 700px) { .viewer-controls-divider { display: none; } }

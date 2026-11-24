@@ -572,6 +572,23 @@ test("? opens the shortcut overview", async ({ page }) => {
   await expect(overview).toHaveCount(0);
 });
 
+test("escape in the scenario editor keeps unapplied edits unless discarded", async ({ page }) => {
+  await page.locator("#open-viewer").click();
+  await page.locator("#viewer-scenario-edit").click();
+  const area = page.locator("#viewer-scenario-yaml");
+  await area.fill(["- name: Nacht", "  actions: []", ""].join(String.fromCharCode(10)));
+  await area.press("Escape");
+  const ask = page.locator("#confirm-dialog");
+  await expect(ask).toBeVisible();
+  await ask.locator('[data-action="cancel"]').click();
+  await expect(page.locator("#viewer-dialog")).toBeVisible();
+  await expect(area).toHaveValue(/Nacht/);
+  await area.press("Escape");
+  await page.locator('#confirm-dialog [data-action="ok"]').click();
+  await expect(page.locator("#viewer-scenario-editor")).toBeHidden();
+  await expect(page.locator("#viewer-dialog")).toBeVisible();
+});
+
 test("creates a fresh project", async ({ page }) => {
   await page.evaluate((nextProject) => { window.__appState.project = nextProject; }, { ...project, widgets: [{ id: "old", widget_type: "label", children: [], properties: {}, style_tree: {} }] });
   await acceptAskDialogs(page);
