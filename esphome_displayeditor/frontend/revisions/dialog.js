@@ -46,7 +46,7 @@ const emptySelection = () => ({ name: null, listing: null, selectedId: null, com
  *   els: RevisionDialogElements,
  *   state: {capabilities: Record<string, unknown>, projectName: string | null,
  *     projectRevision: string | null},
- *   t: Translate, toast: Notify, confirm: (message: string) => boolean,
+ *   t: Translate, toast: Notify, confirm: (message: string) => Promise<boolean>,
  *   controller: RevisionsController, language: () => string,
  *   selectedProjectName: () => string,
  *   onOpen: () => void,
@@ -276,7 +276,7 @@ export function createRevisionsDialog({
     const version = selectedVersion();
     if (!selection.name || !version) return;
     const locked = !version.locked;
-    if (!locked && !confirm(t("confirm.revisions.unlock"))) return;
+    if (!locked && !await confirm(t("confirm.revisions.unlock"))) return;
     try {
       await controller.setLocked(selection.name, version.id, locked);
       await load();
@@ -290,7 +290,7 @@ export function createRevisionsDialog({
     const name = selection.name;
     if (!name || !version || !state.capabilities["designer.project_write"]) return;
     const exists = Boolean(selection.listing?.exists);
-    if (!confirm(question)) return;
+    if (!await confirm(question)) return;
     // A project open in the editor may be further along than the listing, so
     // prefer its revision - the freshness rule deleteServerProject uses.
     const expectedRevision = !exists ? null

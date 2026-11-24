@@ -78,8 +78,40 @@ export function designerShortcut(event, context) {
   }
 
   if (key === "Delete" || key === "Backspace") return { command: "delete" };
+  if (key === "?") return { command: "help" };
   if (!context.hasSelection) return null;
   if (key === "Escape") return { command: "deselect" };
   if (key.startsWith("Arrow")) return { command: "nudge", step: event.shiftKey ? 10 : 1 };
   return null;
+}
+
+/**
+ * Rows of the shortcut overview ("?"), in display order. `keys` says "Mod"
+ * for Ctrl/Cmd; `label` is an i18n key.
+ * @type {{keys: string, label: string}[]}
+ */
+export const SHORTCUT_OVERVIEW = [
+  { keys: "Mod+Z", label: "shortcuts.undo" },
+  { keys: "Mod+Y / Mod+Shift+Z", label: "shortcuts.redo" },
+  { keys: "Mod+S", label: "shortcuts.save" },
+  { keys: "Mod+Shift+S", label: "shortcuts.download" },
+  { keys: "Mod+E", label: "shortcuts.export" },
+  { keys: "Mod+O", label: "shortcuts.open" },
+  { keys: "Mod+D", label: "shortcuts.duplicate" },
+  { keys: "Mod+C / Mod+V", label: "shortcuts.copyPaste" },
+  { keys: "Mod+A", label: "shortcuts.selectAll" },
+  { keys: "Del", label: "shortcuts.delete" },
+  { keys: "Esc", label: "shortcuts.deselect" },
+  { keys: "← ↑ → ↓", label: "shortcuts.nudge" },
+  { keys: "Shift+← ↑ → ↓", label: "shortcuts.nudgeFast" },
+  { keys: "Mod++ / Mod+-", label: "shortcuts.zoom" },
+  { keys: "Mod+0 / Mod+1", label: "shortcuts.zoomFit" },
+  { keys: "P / V", label: "shortcuts.lineTools" },
+  { keys: "?", label: "shortcuts.help" },
+];
+
+/** Spell "Mod" and "Del" the way the platform's keyboard says them.
+ * @param {string} keys @param {boolean} mac */
+export function formatKeys(keys, mac) {
+  return keys.replaceAll("Mod", mac ? "⌘" : "Ctrl").replaceAll("Del", mac ? "⌫ / Del" : "Del / ⌫");
 }

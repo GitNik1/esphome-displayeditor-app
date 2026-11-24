@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { mockApi } from "./mock-api.mjs";
+import { acceptAskDialogs, mockApi } from "./mock-api.mjs";
 
 // The project libraries in the designer's side panel. Widget references are
 // set and read through window.__appState, the read-only debug handle app.js
@@ -19,7 +19,7 @@ const textColor = (page) => page.evaluate(
 );
 
 test("the colour library adds, renames and deletes colours and keeps their references", async ({ page }) => {
-  page.on("dialog", (dialog) => dialog.accept());
+  await acceptAskDialogs(page);
   await page.locator(".color-library-details summary").click();
   const entries = page.locator("#color-library-list .color-library-item");
   const error = page.locator("#color-library-error");

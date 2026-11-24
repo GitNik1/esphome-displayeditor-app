@@ -46,7 +46,7 @@ function randomRequestKey() {
  * list the event stream keeps current.
  * @param {{
  *   els: BuilderElements, state: BuilderViewState, t: Translate, toast: Notify,
- *   confirm: (message: string) => boolean, controller: BuilderController,
+ *   confirm: (message: string) => Promise<boolean>, controller: BuilderController,
  *   createSocket: CreateSocket, createKey?: () => string,
  * }} deps
  */
@@ -105,7 +105,7 @@ export function createBuilderView({
   async function startJob(operation) {
     const name = state.activeConfig;
     if (!name || state.hasDraft) return;
-    if (operation === "install" && !confirm(t("confirm.firmware.installOta", { name }))) return;
+    if (operation === "install" && !await confirm(t("confirm.firmware.installOta", { name }))) return;
     // The key survives a failed attempt, so retrying it cannot start a
     // second job for the same click.
     const request = builderRequest(state, operation, createKey);

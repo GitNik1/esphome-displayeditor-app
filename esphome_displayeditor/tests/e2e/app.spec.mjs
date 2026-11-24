@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { mockApi, openStoredProject, project, sourcePlanWithChanges } from "./mock-api.mjs";
+import { acceptAskDialogs, mockApi, openStoredProject, project, sourcePlanWithChanges } from "./mock-api.mjs";
 
 let apiControl;
 
@@ -36,7 +36,7 @@ test("administrator creates, receives and revokes a scoped MCP credential", asyn
   await expect(page.locator("#mcp-claude-command")).toHaveValue("");
   await expect(page.locator("#mcp-token-list")).toContainText("Claude Code Notebook");
 
-  page.once("dialog", (dialog) => dialog.accept());
+  await acceptAskDialogs(page);
   await page.locator("#mcp-token-list .button.danger").click();
   await expect(page.locator("#mcp-token-list .mcp-token-status.revoked")).toBeVisible();
   await expect(page.locator("#mcp-token-list .button.danger")).toHaveCount(0);
@@ -77,7 +77,7 @@ test("a restored autosave saves under its own name without a conflict", async ({
     project, projectName: "display.lvgldesign", projectRevision: "sha256:bbb",
     nameField: "display.lvgldesign", savedAt: Date.now(),
   });
-  page.on("dialog", (dialog) => dialog.accept());  // "restore the autosave?"
+  await acceptAskDialogs(page);  // "restore the autosave?"
   await page.goto("/");
   await expect(page.locator("#project-name")).toHaveValue("display.lvgldesign");
 
@@ -202,7 +202,7 @@ test("selecting a widget after undo keeps the redo step", async ({ page }) => {
 });
 
 test("inspects, names, locks and restores an earlier version", async ({ page }) => {
-  page.on("dialog", (dialog) => dialog.accept());
+  await acceptAskDialogs(page);
   // The project toolbar lives in a collapsed <details>.
   await page.locator("#server-projects").evaluate((select) => {
     select.closest("details").open = true;
@@ -344,7 +344,7 @@ test("an import is marked in the history and can be taken back", async ({ page }
   await newest.click();
   await expect(page.locator("#undo-import")).toBeVisible();
   await expect(page.locator("#undo-import")).toBeEnabled();
-  page.once("dialog", (dialog) => dialog.accept());
+  await acceptAskDialogs(page);
   await page.locator("#undo-import").click();
   // Undoing restores the version the import replaced - id 2, not the import.
   await expect(page.locator("#revisions-list .revision-row").first()).toContainText("Restored");
@@ -534,7 +534,7 @@ test("the graph lays out every version oldest-first and navigates between them",
 });
 
 test("a restore is drawn as an edge back to the version it came from", async ({ page }) => {
-  page.on("dialog", (dialog) => dialog.accept());
+  await acceptAskDialogs(page);
   await openStoredProject(page);
   await page.locator("#open-revisions").click();
   const rows = page.locator("#revisions-list .revision-row");
@@ -549,9 +549,34 @@ test("a restore is drawn as an edge back to the version it came from", async ({ 
   await expect(page.locator("#revision-graph-edges path")).toHaveCount(1);
 });
 
+test("discarding unsaved work asks in an app dialog and can be declined", async ({ page }) => {
+  await page.getByRole("button", { name: /Label/ }).click();
+  await page.locator("#new-project").click();
+  const ask = page.locator("#confirm-dialog");
+  await expect(ask).toBeVisible();
+  // A destructive question never has its confirm button pre-focused.
+  await expect(ask.locator('[data-action="cancel"]')).toBeFocused();
+  await expect(ask.locator('[data-action="ok"]')).toHaveText(/Verwerfen|Discard/);
+  await ask.locator('[data-action="cancel"]').click();
+  await expect(page.locator("#canvas .canvas-widget")).toHaveCount(1);
+  await page.locator("#new-project").click();
+  await ask.locator('[data-action="ok"]').click();
+  await expect(page.locator("#canvas .canvas-widget")).toHaveCount(0);
+});
+
+test("? opens the shortcut overview", async ({ page }) => {
+  await page.locator("#canvas").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("Shift+?");
+  const overview = page.locator(".shortcuts-dialog");
+  await expect(overview).toBeVisible();
+  await expect(overview.locator("kbd").first()).toContainText("+Z");
+  await page.keyboard.press("Escape");
+  await expect(overview).toHaveCount(0);
+});
+
 test("creates a fresh project", async ({ page }) => {
   await page.evaluate((nextProject) => { window.__appState.project = nextProject; }, { ...project, widgets: [{ id: "old", widget_type: "label", children: [], properties: {}, style_tree: {} }] });
-  page.on("dialog", (dialog) => dialog.accept());
+  await acceptAskDialogs(page);
   await page.locator("#new-project").click();
   await expect(page.locator("#canvas .canvas-widget")).toHaveCount(0);
 });

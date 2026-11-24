@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { STRINGS } from "../../frontend/i18n.js";
-import { mockApi } from "./mock-api.mjs";
+import { acceptAskDialogs, mockApi } from "./mock-api.mjs";
 
 // The configuration workspace end to end against the mocked backend: open a
 // file, edit, save a draft, check, compare, merge, publish, and follow
@@ -44,7 +44,7 @@ test("edits, saves, checks, compares and publishes a draft", async ({ page }) =>
   await expect(page.locator("#config-output")).toHaveClass(/diff-output/);
   await expect(page.locator("#config-output .diff-changed-new")).toHaveText("+  name: kitchen");
 
-  page.once("dialog", (dialog) => dialog.accept());
+  await acceptAskDialogs(page);
   await page.locator("#publish").click();
   await expect(page.locator("#revision")).toHaveText("c2");
   await expect(page.locator("#yaml-state-badge")).toHaveClass(/active-state/);
@@ -117,7 +117,7 @@ test("publishing waits until the editor's edits are saved", async ({ page }) => 
   await page.locator("#save-draft").click();
   await expect(page.locator("#publish")).toBeEnabled();
 
-  page.once("dialog", (dialog) => dialog.accept());
+  await acceptAskDialogs(page);
   await page.locator("#publish").click();
   await expect(page.locator("#revision")).toHaveText("c2");
   expect(config.active).toContain("# second, not saved");
@@ -194,7 +194,7 @@ test("validates, compiles, follows and cancels firmware jobs", async ({ page }) 
   await expect(job).toContainText("cancelled");
   await expect(job.getByRole("button")).toHaveCount(0);
 
-  page.once("dialog", (dialog) => dialog.accept());
+  await acceptAskDialogs(page);
   await page.locator("#install-config").click();
   const language = await page.evaluate(() => document.documentElement.lang);
   await expect(page.locator("#toast")).toContainText(

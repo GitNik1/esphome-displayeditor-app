@@ -22,7 +22,7 @@ const COLOR_ID = /^[A-Za-z_][A-Za-z0-9_]*$/;
  * @param {{
  *   els: ColorLibraryElements,
  *   state: {project: any, editingColorId: string | null},
- *   t: Translate, toast: Notify, confirm: (message: string) => boolean,
+ *   t: Translate, toast: Notify, confirm: (message: string) => Promise<boolean>,
  *   beginChange: () => void, commitChange: () => void, rerender: () => void,
  * }} deps
  */
@@ -99,11 +99,11 @@ export function createColorLibrary({
   }
 
   /** @param {string} id */
-  function remove(id) {
+  async function remove(id) {
     const entry = find(id);
     if (!entry) return;
     const references = colorReferenceLocations(state.project, id);
-    if (references.length && !confirm(
+    if (references.length && !await confirm(
       t("confirm.color.deleteWithRefs", { id, count: references.length, hex: entry.hex }),
     )) return;
     beginChange();

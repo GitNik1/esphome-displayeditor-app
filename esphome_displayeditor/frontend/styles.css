@@ -681,6 +681,14 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var
 .external-change-banner .icon-button { color: #ffe6ab; }
 .image-source-dialog select { width: 100%; min-height: 120px; }
 .text-prompt-dialog p:empty { display: none; }
+.confirm-dialog { width: min(460px, 92vw); }
+.confirm-dialog.danger { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); }
+.confirm-message { margin: 0; padding: 20px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.confirm-dialog .dialog-actions .button { flex: none; width: auto; }
+.shortcuts-dialog { width: min(520px, 92vw); }
+.shortcuts-list { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0; padding: 18px 20px; overflow: auto; }
+.shortcuts-list dt, .shortcuts-list dd { margin: 0; align-self: center; }
+.shortcuts-list kbd { padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: #0b1119; font: 12px ui-monospace, Consolas, monospace; white-space: nowrap; }
 .role-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 20px 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 9px; background: #16212d; font-size: 13px; }
 .role-banner > span { flex: 1 1 100%; }
 .role-banner pre { flex: 1 1 260px; margin: 0; padding: 8px 10px; border-radius: 6px; background: #0d151e; user-select: text; white-space: pre; overflow-x: auto; }
