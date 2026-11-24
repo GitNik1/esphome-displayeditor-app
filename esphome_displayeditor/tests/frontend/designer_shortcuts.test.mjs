@@ -76,3 +76,17 @@ test("zoom keys and unknown combinations", () => {
   assert.equal(command({ key: "q", ctrlKey: true }), null);
   assert.equal(command({ key: "z", ctrlKey: true, altKey: true }), null);
 });
+
+test("? opens the shortcut overview, but not while typing or in a dialog", async () => {
+  assert.equal(command({ key: "?", shiftKey: true }), "help");
+  assert.equal(command({ key: "?" }, { ...widgets, hasSelection: false }), "help");
+  assert.equal(command({ key: "?" }, { ...widgets, typing: true }), null);
+  assert.equal(command({ key: "?" }, { ...widgets, dialogOpen: true }), null);
+
+  const { SHORTCUT_OVERVIEW, formatKeys } = await import("../../frontend/designer/shortcuts.js");
+  const labels = SHORTCUT_OVERVIEW.map((row) => row.label);
+  assert.ok(labels.includes("shortcuts.help") && labels.includes("shortcuts.copyPaste"));
+  assert.equal(new Set(labels).size, labels.length);
+  assert.equal(formatKeys("Mod+Z", true), "⌘+Z");
+  assert.equal(formatKeys("Mod+Z", false), "Ctrl+Z");
+});

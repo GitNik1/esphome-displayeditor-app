@@ -970,7 +970,7 @@
     </dialog>
 
     <dialog id="import-dialog">
-      <div class="dialog-heading"><h2 data-i18n="dialog.importYaml.title">ESPHome-YAML importieren</h2><button id="close-import" class="icon-button">×</button></div>
+      <div class="dialog-heading"><h2 data-i18n="dialog.importYaml.title">ESPHome-YAML importieren</h2><button id="close-import" data-close-dialog class="icon-button">×</button></div>
       <div class="import-body">
         <p class="hint"><span data-i18n="dialog.importYaml.hintPrefix">Liest den </span><code>lvgl:</code><span data-i18n="dialog.importYaml.hintMiddle">-Block einer bestehenden Konfiguration ein. Die Quelldatei wird dabei </span><strong data-i18n="dialog.importYaml.hintBold">nicht verändert</strong><span data-i18n="dialog.importYaml.hintSuffix"> — der Export erzeugt immer eine neue Datei.</span></p>
         <label><span data-i18n="dialog.importYaml.config">Konfiguration</span>
@@ -997,7 +997,7 @@
 
     <dialog id="device-dialog" class="device-dialog">
       <form id="device-form">
-        <div class="dialog-heading"><h2 id="device-dialog-title" data-i18n="dialog.device.addTitle">ESPHome-Gerät hinzufügen</h2><button id="close-device-dialog" type="button" class="icon-button">×</button></div>
+        <div class="dialog-heading"><h2 id="device-dialog-title" data-i18n="dialog.device.addTitle">ESPHome-Gerät hinzufügen</h2><button id="close-device-dialog" data-close-dialog type="button" class="icon-button">×</button></div>
         <div class="device-form-fields">
           <label><span data-i18n="common.id">ID</span> <input id="device-id" required maxlength="63" pattern="[a-z0-9][a-z0-9_-]{0,62}" data-i18n-attr="placeholder:device.id.placeholder" placeholder="wohnzimmer-display"></label>
           <label><span data-i18n="device.label.displayName">Anzeigename</span> <input id="device-name" required maxlength="80" data-i18n-attr="placeholder:device.name.placeholder" placeholder="Wohnzimmer Display"></label>
@@ -1060,14 +1060,14 @@
       <p class="hint" data-i18n="resync.lockPreviousHint">Nimmt sie aus dem 10er-Fenster heraus, damit der Rückweg auch in Wochen noch da ist.</p>
       <div class="dialog-actions">
         <span id="resync-status" class="hint"></span>
-        <button id="resync-later" type="button" class="button subtle" data-i18n="resync.later">Später</button>
+        <button id="resync-later" data-close-dialog type="button" class="button subtle" data-i18n="resync.later">Später</button>
         <button id="resync-apply" type="button" class="button primary" data-i18n="resync.apply">Übernehmen</button>
       </div>
     </dialog>
 
     <dialog id="mcp-token-create-dialog" class="mcp-token-dialog" aria-labelledby="mcp-token-create-title">
       <form id="mcp-token-create-form">
-        <div class="dialog-heading"><h2 id="mcp-token-create-title" data-i18n="mcp.tokens.createTitle">MCP-Zugang erstellen</h2><button id="close-mcp-token-create" type="button" class="icon-button" data-i18n-attr="aria-label:mcp.tokens.closeCreate" aria-label="Dialog schließen">×</button></div>
+        <div class="dialog-heading"><h2 id="mcp-token-create-title" data-i18n="mcp.tokens.createTitle">MCP-Zugang erstellen</h2><button id="close-mcp-token-create" data-close-dialog type="button" class="icon-button" data-i18n-attr="aria-label:mcp.tokens.closeCreate" aria-label="Dialog schließen">×</button></div>
         <div class="mcp-token-form-fields">
           <label><span data-i18n="mcp.tokens.name">Client-Name</span>
             <input id="mcp-token-name" required maxlength="80" autocomplete="off" data-i18n-attr="placeholder:mcp.tokens.namePlaceholder" placeholder="Claude Code auf Notebook">
@@ -1116,7 +1116,7 @@
     </dialog>
 
     <dialog id="yaml-dialog">
-      <div class="dialog-heading"><h2 data-i18n="dialog.yamlOutput.title">Generiertes ESPHome YAML</h2><button id="close-dialog" class="icon-button">×</button></div>
+      <div class="dialog-heading"><h2 data-i18n="dialog.yamlOutput.title">Generiertes ESPHome YAML</h2><button id="close-dialog" data-close-dialog class="icon-button">×</button></div>
       <div id="yaml-issues" class="issues hidden"></div>
       <pre id="yaml-output"></pre>
       <div class="merge-draft-controls">
@@ -1136,6 +1136,14 @@
       <div class="dialog-heading"><h2 id="text-prompt-title" data-role="title"></h2></div>
       <label><span data-role="label"></span> <input data-role="value" maxlength="128" autocomplete="off"></label>
       <p class="hint issue-error" data-role="error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="button subtle" data-action="cancel" data-i18n="dialog.common.cancel">Abbrechen</button>
+        <button type="button" class="button primary" data-action="ok" data-i18n="dialog.common.ok">OK</button>
+      </div>
+    </dialog>
+
+    <dialog id="confirm-dialog" class="confirm-dialog" role="alertdialog" aria-describedby="confirm-message">
+      <p id="confirm-message" class="confirm-message" data-role="message"></p>
       <div class="dialog-actions">
         <button type="button" class="button subtle" data-action="cancel" data-i18n="dialog.common.cancel">Abbrechen</button>
         <button type="button" class="button primary" data-action="ok" data-i18n="dialog.common.ok">OK</button>
@@ -1187,7 +1195,7 @@
     <dialog id="glyph-dialog" class="glyph-dialog" aria-labelledby="glyph-dialog-title">
       <div class="dialog-heading">
         <div><h2 id="glyph-dialog-title" data-i18n="dialog.glyph.title">Icon einfügen</h2><small id="glyph-catalog-version"></small></div>
-        <button id="close-glyph-dialog" type="button" class="icon-button" data-i18n-attr="aria-label:dialog.glyph.closeAria" aria-label="Icon-Auswahl schließen">×</button>
+        <button id="close-glyph-dialog" data-close-dialog type="button" class="icon-button" data-i18n-attr="aria-label:dialog.glyph.closeAria" aria-label="Icon-Auswahl schließen">×</button>
       </div>
       <div class="glyph-dialog-body">
         <label><span data-i18n="dialog.glyph.insertLabel">Glyph oder Code einfügen</span>
@@ -1209,14 +1217,14 @@
         <div id="glyph-catalog" class="glyph-catalog"></div>
       </div>
       <div class="dialog-actions glyph-dialog-actions">
-        <button id="finish-glyph-dialog" type="button" class="button primary" data-i18n="dialog.glyph.finish">Fertig</button>
+        <button id="finish-glyph-dialog" data-close-dialog type="button" class="button primary" data-i18n="dialog.glyph.finish">Fertig</button>
       </div>
     </dialog>
 
     <dialog id="meter-dialog" class="meter-dialog" aria-labelledby="meter-dialog-title">
       <div class="dialog-heading">
         <div><h2 id="meter-dialog-title" data-i18n="dialog.meter.title">Meter konfigurieren</h2><small id="meter-dialog-widget-id"></small></div>
-        <button id="close-meter-dialog" type="button" class="icon-button" aria-label="Meter-Konfigurator schließen">×</button>
+        <button id="close-meter-dialog" data-close-dialog type="button" class="icon-button" aria-label="Meter-Konfigurator schließen">×</button>
       </div>
       <div class="meter-dialog-body">
         <aside class="meter-config-list">
@@ -1239,7 +1247,7 @@
         </aside>
       </div>
       <div class="dialog-actions">
-        <button id="cancel-meter-dialog" type="button" class="button subtle" data-i18n="common.cancel">Abbrechen</button>
+        <button id="cancel-meter-dialog" data-close-dialog type="button" class="button subtle" data-i18n="common.cancel">Abbrechen</button>
         <button id="apply-meter-dialog" type="button" class="button primary" data-i18n="common.apply">Übernehmen</button>
       </div>
     </dialog>

@@ -316,3 +316,11 @@ export async function openStoredProject(page) {
   await expect(page.locator("#open-revisions")).toBeEnabled();
 }
 
+
+// The app asks through its own <dialog id="confirm-dialog">, not
+// window.confirm: accept every such question as soon as it appears, like a
+// user clicking OK.
+export async function acceptAskDialogs(page) {
+  const accept = page.locator('#confirm-dialog[open] [data-action="ok"]');
+  await page.addLocatorHandler(accept, async () => { await accept.click(); });
+}

@@ -35,7 +35,7 @@ import { createYamlEditor } from "./yaml-editor.js";
  * Builder actions next to them live in builder/view.js.
  * @param {{
  *   els: WorkspaceElements, state: WorkspaceState, api: ApiClient, t: Translate,
- *   toast: Notify, confirm: (message: string) => boolean,
+ *   toast: Notify, confirm: (message: string) => Promise<boolean>,
  *   builder: {updateButtons: () => void},
  * }} deps
  */
@@ -134,7 +134,7 @@ export function createConfigurationWorkspace({ els, state, api, t, toast, confir
       state.yamlDirty
       && state.activeConfig
       && state.activeConfig !== configuration.name
-      && !confirm(t("confirm.yaml.discardAndLoad"))
+      && !await confirm(t("confirm.yaml.discardAndLoad"))
     ) return;
     try {
       const active = await api(configurationPath(configuration.name));
@@ -255,7 +255,7 @@ export function createConfigurationWorkspace({ els, state, api, t, toast, confir
   async function publish() {
     const name = state.activeConfig;
     if (!name || !state.hasDraft || state.yamlDirty) return;
-    if (!confirm(t("confirm.config.publish", { name }))) return;
+    if (!await confirm(t("confirm.config.publish", { name }))) return;
     busy.add("publish");
     updateDraftButtons();
     try {

@@ -56,8 +56,11 @@ import {
 } from "./project/surfaces.js";
 import { normalizeProjectName } from "./project/names.js";
 import { askSaveConflict, suggestedCopyName } from "./dialogs/save-conflict.js";
+import { createConfirmations } from "./dialogs/confirm.js";
+import { bindDialogCloseButtons } from "./dialogs/close-buttons.js";
 import { askText } from "./dialogs/text-prompt.js";
 import { askImageSource } from "./dialogs/image-source.js";
+import { showShortcutHelp } from "./designer/shortcut-help.js";
 import { designerShortcut } from "./designer/shortcuts.js";
 import { createNotifications } from "./shell/notifications.js";
 import { copyText } from "./shell/clipboard.js";
@@ -283,13 +286,15 @@ const revisionsDialog = createRevisionsDialog({
     compare: $("#revision-compare"), feed: $("#revision-feed"),
     refreshFeed: $("#refresh-revision-feed"),
   },
-  state, t, toast, confirm: (message) => confirm(message),
+  state, t, toast, confirm: (message) => askConfirmation(message),
   controller: revisionsController, language: getLanguage,
   selectedProjectName: () => $("#server-projects").value,
   onOpen: () => hideExternalChangeBanner(),
   onRestored: reloadRestoredProject,
   onPreview: (request) => viewerHistory.preview(request),
 });
+const { askConfirmation, askDelete, askDiscard } = createConfirmations(() => $("#confirm-dialog"), t);
+bindDialogCloseButtons(document);
 const colorLibraryView = createColorLibrary({
   els: {
     list: $("#color-library-list"), form: $("#color-library-form"), id: $("#color-library-id"),
@@ -298,7 +303,7 @@ const colorLibraryView = createColorLibrary({
     cancel: $("#cancel-color-library-edit"), exportHint: $("#color-library-export-hint"),
     options: $("#project-color-options"),
   },
-  state, t, toast, confirm: (message) => confirm(message),
+  state, t, toast, confirm: (message) => askConfirmation(message),
   beginChange: () => pushUndo(), commitChange: () => markProjectDirty(), rerender: () => renderDesigner(),
 });
 const viewerHistory = createViewerHistory({
@@ -340,7 +345,7 @@ const builderView = createBuilderView({
     refreshJobs: $("#refresh-jobs"), panel: $("#builder-jobs"), list: $("#builder-job-list"),
     output: $("#config-output"),
   },
-  state, t, toast, confirm: (message) => confirm(message),
+  state, t, toast, confirm: (message) => askConfirmation(message),
   controller: builderController, createSocket: createJsonSocket,
 });
 const configurationWorkspace = createConfigurationWorkspace({
@@ -361,7 +366,7 @@ const configurationWorkspace = createConfigurationWorkspace({
       searchNext: $("#yaml-search-next"),
     },
   },
-  state, api, t, toast, confirm: (message) => confirm(message), builder: builderView,
+  state, api, t, toast, confirm: (message) => askConfirmation(message), builder: builderView,
 });
 /** @type {any} */
 let viewerRuntimeClient = null;
@@ -433,8 +438,8 @@ function renderRoleBanner(/** @type {any} */ system, /** @type {Record<string, u
 function bindLanguageSwitch() {
   const select = $("#language-select");
   select.value = getLanguage();
-  select.addEventListener("change", () => {
-    if (state.projectDirty && !confirm(t("confirm.discardUnsaved"))) {
+  select.addEventListener("change", async () => {
+    if (state.projectDirty && !(await askDiscard())) {
       select.value = getLanguage();
       return;
     }
@@ -548,7 +553,6 @@ function bindMcpTokens() {
   $("#refresh-mcp-tokens").addEventListener("click", loadMcpTokens);
   $("#test-mcp-listener").addEventListener("click", testMcpListener);
   $("#create-mcp-token").addEventListener("click", openMcpTokenDialog);
-  $("#close-mcp-token-create").addEventListener("click", () => $("#mcp-token-create-dialog").close());
   $("#mcp-token-create-form").addEventListener("submit", createMcpToken);
   $("#close-mcp-token-secret-x").addEventListener("click", confirmMcpTokenSecretClose);
   $("#close-mcp-token-secret").addEventListener("click", closeMcpTokenSecret);
@@ -669,7 +673,7 @@ function mcpTokenRow(/** @type {any} */ client) {
     revoke.className = "button danger compact";
     revoke.textContent = t("mcp.tokens.revoke");
     revoke.addEventListener("click", async () => {
-      if (!confirm(t("mcp.tokens.revokeConfirm", { name: client.name || client.id }))) return;
+      if (!await askConfirmation(t("mcp.tokens.revokeConfirm", { name: client.name || client.id }))) return;
       revoke.disabled = true;
       try {
         await mcpTokensController.revoke(String(client.id));
@@ -796,8 +800,8 @@ function closeMcpTokenSecret() {
   $("#mcp-token-secret-dialog").close();
 }
 
-function confirmMcpTokenSecretClose() {
-  if (!$("#mcp-token-secret").value || confirm(t("mcp.tokens.secretCloseConfirm"))) {
+async function confirmMcpTokenSecretClose() {
+  if (!$("#mcp-token-secret").value || await askConfirmation(t("mcp.tokens.secretCloseConfirm"))) {
     closeMcpTokenSecret();
   }
 }
@@ -925,7 +929,6 @@ function bindDevices() {
   });
   $("#remove-device").addEventListener("click", removeSelectedDevice);
   $("#reconnect-device").addEventListener("click", reconnectSelectedDevice);
-  $("#close-device-dialog").addEventListener("click", () => $("#device-dialog").close());
   $("#device-form").addEventListener("submit", saveDevice);
   $$(".device-subtab").forEach((tab) => tab.addEventListener("click", () => {
     $$(".device-subtab").forEach((item) => item.classList.toggle("active", item === tab));
@@ -1126,7 +1129,7 @@ async function reconnectSelectedDevice() {
 
 async function removeSelectedDevice() {
   const device = state.devices.find((/** @type {any} */ item) => item.id === state.selectedDevice);
-  if (!device || !confirm(t("confirm.device.remove", { name: device.name }))) return;
+  if (!device || !(await askDelete(t("confirm.device.remove", { name: device.name })))) return;
   try {
     await devicesController.remove(device.id);
     state.selectedDevice = null;
@@ -1537,8 +1540,6 @@ function bindDesigner() {
     deviceBindingCustomEditor.schedulePreview();
   });
   $("#add-widget-action").addEventListener("click", addWidgetAction);
-  $("#close-meter-dialog").addEventListener("click", () => $("#meter-dialog").close());
-  $("#cancel-meter-dialog").addEventListener("click", () => $("#meter-dialog").close());
   $("#apply-meter-dialog").addEventListener("click", applyMeterConfigurator);
   $("#meter-add-scale").addEventListener("click", addMeterScale);
   $("#meter-add-indicator").addEventListener("click", addMeterIndicator);
@@ -1633,12 +1634,10 @@ function bindDesigner() {
   $("#bg-preview-clear").addEventListener("click", clearBackgroundPreview);
 
   $("#import-yaml").addEventListener("click", openImportDialog);
-  $("#close-import").addEventListener("click", () => $("#import-dialog").close());
   $("#import-config").addEventListener("change", probeSelectedConfiguration);
   $("#import-pick-file").addEventListener("click", () => $("#import-file").click());
   $("#import-file").addEventListener("change", probePickedFile);
   $("#do-import").addEventListener("click", runImport);
-  $("#close-dialog").addEventListener("click", () => $("#yaml-dialog").close());
   $("#copy-yaml").addEventListener("click", async () => {
     if (await copyText($("#yaml-output").textContent)) toast(t("toast.yaml.copied"));
     else toast(t("clipboard.failed"), true);
@@ -1712,6 +1711,7 @@ function runDesignerShortcut(/** @type {{command: string, step?: number}} */ sho
     zoomReset: () => setZoom(1),
     zoomIn: () => setZoom(state.zoom * 1.25),
     zoomOut: () => setZoom(state.zoom / 1.25),
+    help: () => showShortcutHelp(document, t, /Mac|iPhone|iPad/.test(navigator.platform || "")),
   };
   commands[shortcut.command]?.();
 }
@@ -1815,8 +1815,8 @@ function fitCanvasToView() {
   setZoom(Math.min(available.width / width, available.height / height));
 }
 
-function newDesignerProject() {
-  if (state.projectDirty && !confirm(t("confirm.discardUnsaved"))) return;
+async function newDesignerProject() {
+  if (state.projectDirty && !(await askDiscard())) return;
   stopFlowPreview();
   state.project = freshProject();
   state.activeSurface = "root";
@@ -1984,7 +1984,7 @@ function warningRow(/** @type {any} */ text, severe = false) {
 }
 
 async function runImport() {
-  if (state.projectDirty && !confirm(t("confirm.discardUnsaved"))) return;
+  if (state.projectDirty && !(await askDiscard())) return;
   const payload = buildImportPayload(
     importState,
     $("#import-width").value,
@@ -2106,7 +2106,7 @@ async function reopenLastProject() {
 async function loadSelectedServerProject() {
   const name = $("#server-projects").value;
   if (!name) return;
-  if (state.projectDirty && !confirm(t("confirm.discardUnsaved"))) return;
+  if (state.projectDirty && !(await askDiscard())) return;
   const button = $("#load-server-project");
   if (button.disabled) return;
   button.disabled = true;
@@ -2202,7 +2202,7 @@ async function resolveSaveConflict(/** @type {string} */ name, /** @type {string
 
 async function deleteServerProject() {
   const name = $("#server-projects").value;
-  if (!name || !confirm(t("confirm.project.deleteStored", { name }))) return;
+  if (!name || !(await askDelete(t("confirm.project.deleteStored", { name })))) return;
   const option = $("#server-projects").selectedOptions[0];
   const revision = state.projectName === name ? state.projectRevision : option.dataset.revision;
   try {
@@ -2232,7 +2232,6 @@ async function deleteServerProject() {
 function bindResync() {
   $("#check-source").addEventListener("click", () => checkSourceChanges(false));
   $("#close-resync").addEventListener("click", () => $("#resync-dialog").close());
-  $("#resync-later").addEventListener("click", () => $("#resync-dialog").close());
   $("#resync-apply").addEventListener("click", applySourceChanges);
   $("#resync-dialog").addEventListener("close", () => {
     resyncState = { name: null, plan: null, selected: [] };
@@ -2388,7 +2387,7 @@ function renderResyncUnsupported() {
 async function applySourceChanges() {
   const { name, selected } = resyncState;
   if (!name || !canApplyResync(selected)) return;
-  if (state.projectDirty && !confirm(t("confirm.discardUnsaved"))) return;
+  if (state.projectDirty && !(await askDiscard())) return;
   const expectedRevision = state.projectName === name ? state.projectRevision : null;
   $("#resync-apply").disabled = true;
   try {
@@ -2419,7 +2418,7 @@ async function applySourceChanges() {
  * change they just undid. @param {string} name */
 async function reloadRestoredProject(name) {
   if (state.projectName === name
-      && (!state.projectDirty || confirm(t("confirm.discardUnsaved")))) {
+      && (!state.projectDirty || await askDiscard())) {
     adoptLoadedProject(await projectsController.load(name));
     await loadViewerBindings(name);
     renderDesigner();
@@ -2623,12 +2622,12 @@ function startAutosaveLoop() {
 // Runs once at startup, before the user has touched anything, so a crash or
 // closed tab from an earlier session gets one clear chance to be noticed
 // and recovered instead of silently overwritten by a fresh project.
-function offerAutosaveRecovery() {
+async function offerAutosaveRecovery() {
   const saved = loadAutosave();
   if (!saved?.project) return;
   const savedAt = new Date(saved.savedAt || 0);
   const when = Number.isNaN(savedAt.getTime()) ? "" : savedAt.toLocaleString(getLanguage());
-  if (!confirm(t("confirm.autosave.restore", { when }))) return;
+  if (!(await askConfirmation(t("confirm.autosave.restore", { when }), { confirmLabel: t("autosave.restore") }))) return;
   stopFlowPreview();
   state.project = saved.project;
   state.activeSurface = "root";
@@ -3038,10 +3037,10 @@ function addMessageBox() {
   openMsgboxDialog(msgbox);
 }
 
-function deleteMsgbox(/** @type {any} */ msgbox) {
+async function deleteMsgbox(/** @type {any} */ msgbox) {
   const widgetCount = allWidgets(msgbox.buttons).length + allWidgets(msgbox.header_buttons).length;
-  if (!confirm(t("confirm.surface.remove", { label: msgbox.title || msgbox.id })
-    + (widgetCount ? t("confirm.surface.removeWidgetsSuffix", { count: widgetCount }) : ""))) return;
+  if (!(await askDelete(t("confirm.surface.remove", { label: msgbox.title || msgbox.id })
+    + (widgetCount ? t("confirm.surface.removeWidgetsSuffix", { count: widgetCount }) : "")))) return;
   pushUndo();
   const index = state.project.msgboxes.indexOf(msgbox);
   if (index >= 0) state.project.msgboxes.splice(index, 1);
@@ -3265,12 +3264,12 @@ function moveActivePage(/** @type {any} */ delta) {
   renderDesigner();
 }
 
-function deleteActiveSurface() {
+async function deleteActiveSurface() {
   const entry = activeSurfaceEntry();
   if (entry.kind === "root") return;
   const widgetCount = allWidgets(entry.surface.widgets).length;
-  if (!confirm(t("confirm.surface.remove", { label: entry.label })
-    + (widgetCount ? t("confirm.surface.removeWidgetsSuffix", { count: widgetCount }) : ""))) return;
+  if (!(await askDelete(t("confirm.surface.remove", { label: entry.label })
+    + (widgetCount ? t("confirm.surface.removeWidgetsSuffix", { count: widgetCount }) : "")))) return;
   pushUndo();
   if (entry.kind === "page") {
     const [removed] = state.project.pages.splice(entry.index, 1);
@@ -6420,8 +6419,6 @@ function addGlyphInput() {
 }
 
 function bindGlyphEditor() {
-  $("#close-glyph-dialog").addEventListener("click", () => $("#glyph-dialog").close());
-  $("#finish-glyph-dialog").addEventListener("click", () => $("#glyph-dialog").close());
   $("#add-glyph-input").addEventListener("click", addGlyphInput);
   $("#glyph-input").addEventListener("keydown", (/** @type {any} */ event) => {
     if (event.key === "Enter") { event.preventDefault(); addGlyphInput(); }
@@ -6589,13 +6586,13 @@ function saveFontLibraryEntry(/** @type {any} */ event) {
   toast(t("toast.font.saved", { id }));
 }
 
-function deleteFontLibraryEntry(/** @type {any} */ id) {
+async function deleteFontLibraryEntry(/** @type {any} */ id) {
   const entry = fontLibrary().find((/** @type {any} */ item) => item.id === id);
   if (!entry) return;
   const references = fontReferenceLocations(id);
-  if (references.length && !confirm(
+  if (references.length && !(await askDelete(
     t("confirm.font.deleteWithRefs", { id, count: references.length }),
-  )) return;
+  ))) return;
   pushUndo();
   if (references.length) fontReferenceLocations(id, "");
   state.project.fonts = fontLibrary().filter((/** @type {any} */ item) => item !== entry);
@@ -6671,7 +6668,7 @@ async function updateFontSource(/** @type {any} */ entry) {
           method: "POST",
           body: JSON.stringify({ path: result.path, codepoints: selectedGlyphs.map(glyphCodepoint) }),
         });
-        if (coverage.missing_count && !confirm(
+        if (coverage.missing_count && !await askConfirmation(
           t("confirm.font.missingGlyphs", { count: coverage.missing_count }),
         )) {
           fontSourceStatuses.set(entry.id, {
@@ -8901,7 +8898,7 @@ async function saveMergeDraft() {
       const displays = (error.details?.displays || [])
         .map((/** @type {any} */ item) => `${item.display_id || "display"} (${item.keys.join(", ")})`)
         .join(", ");
-      if (!confirm(t("confirm.mergeDraft.displayTakeover", { target, displays }))) return;
+      if (!(await askConfirmation(t("confirm.mergeDraft.displayTakeover", { target, displays })))) return;
       result = await merge(true);
     }
     const changed = [...result.replaced, ...result.appended];
