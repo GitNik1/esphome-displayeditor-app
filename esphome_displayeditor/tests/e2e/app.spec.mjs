@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { acceptAskDialogs, mockApi, openStoredProject, project, sourcePlanWithChanges } from "./mock-api.mjs";
+import { acceptAskDialogs, clickProjectMenuItem, mockApi, openProjectMenu, openStoredProject, project, sourcePlanWithChanges } from "./mock-api.mjs";
 
 let apiControl;
 
@@ -204,11 +204,9 @@ test("selecting a widget after undo keeps the redo step", async ({ page }) => {
 test("inspects, names, locks and restores an earlier version", async ({ page }) => {
   await acceptAskDialogs(page);
   // The project toolbar lives in a collapsed <details>.
-  await page.locator("#server-projects").evaluate((select) => {
-    select.closest("details").open = true;
-  });
+  await openProjectMenu(page);
   await page.locator("#server-projects").selectOption("display.lvgldesign");
-  await page.locator("#open-revisions").click();
+  await clickProjectMenuItem(page, "#open-revisions");
   await expect(page.locator("#revisions-dialog")).toBeVisible();
 
   // Newest first, and the version on disk is marked as such.
@@ -320,7 +318,7 @@ test("adopting nothing is refused, and an unchanged source says so", async ({ pa
 
   await page.locator("#resync-later").click();
   apiControl.sourcePlan = { available: true, changed: false, groups: [] };
-  await page.locator("#check-source").click();
+  await clickProjectMenuItem(page, "#check-source");
   await expect(page.locator("#toast")).toContainText("unchanged");
   await expect(page.locator("#resync-dialog")).toBeHidden();
 });
@@ -333,7 +331,7 @@ test("an import is marked in the history and can be taken back", async ({ page }
   await expect(page.locator("#resync-dialog")).toBeHidden();
   expect(apiControl.lastResync.lock_previous).toBe(true);
 
-  await page.locator("#open-revisions").click();
+  await clickProjectMenuItem(page, "#open-revisions");
   const newest = page.locator("#revisions-list .revision-row").first();
   // The version says which configuration moved, and from where to where.
   await expect(newest).toContainText("display.yaml: ccc → ddd");
@@ -353,7 +351,7 @@ test("an import is marked in the history and can be taken back", async ({ page }
 
 test("an ordinary version offers no undo-import button", async ({ page }) => {
   await openStoredProject(page);
-  await page.locator("#open-revisions").click();
+  await clickProjectMenuItem(page, "#open-revisions");
   await page.locator("#revisions-list .revision-row").nth(1).click();
   await expect(page.locator("#undo-import")).toBeHidden();
 });
@@ -390,7 +388,7 @@ test("a project deleted elsewhere is reported as deleted", async ({ page }) => {
 
 test("an earlier version can be viewed and compared against the current state", async ({ page }) => {
   await openStoredProject(page);
-  await page.locator("#open-revisions").click();
+  await clickProjectMenuItem(page, "#open-revisions");
   const rows = page.locator("#revisions-list .revision-row");
   await rows.nth(1).click();
 
@@ -421,7 +419,7 @@ test("an earlier version can be viewed and compared against the current state", 
 test("a deleted project falls back to comparing two of its versions", async ({ page }) => {
   await openStoredProject(page);
   apiControl.exists = false;
-  await page.locator("#open-revisions").click();
+  await clickProjectMenuItem(page, "#open-revisions");
   await page.locator("#revisions-list .revision-row").nth(1).click();
 
   // There is no current state to offer, so only the other version remains.
@@ -438,7 +436,7 @@ test("a deleted project falls back to comparing two of its versions", async ({ p
 
 test("the ordinary live preview never inherits the history bar", async ({ page }) => {
   await openStoredProject(page);
-  await page.locator("#open-revisions").click();
+  await clickProjectMenuItem(page, "#open-revisions");
   await page.locator("#revisions-list .revision-row").nth(1).click();
   await page.locator("#preview-revision").click();
   await expect(page.locator("#viewer-history-bar")).toBeVisible();
@@ -453,7 +451,7 @@ test("the ordinary live preview never inherits the history bar", async ({ page }
 
 test("compares two earlier versions, not only against the current state", async ({ page }) => {
   await openStoredProject(page);
-  await page.locator("#open-revisions").click();
+  await clickProjectMenuItem(page, "#open-revisions");
   const rows = page.locator("#revisions-list .revision-row");
   await rows.nth(1).click();
 
@@ -477,7 +475,7 @@ test("compares two earlier versions, not only against the current state", async 
 
 test("a target that becomes the selection gives way", async ({ page }) => {
   await openStoredProject(page);
-  await page.locator("#open-revisions").click();
+  await clickProjectMenuItem(page, "#open-revisions");
   const rows = page.locator("#revisions-list .revision-row");
   await rows.nth(1).click();
   await page.locator("#revision-compare").selectOption("2");
@@ -490,7 +488,7 @@ test("a target that becomes the selection gives way", async ({ page }) => {
 
 test("the comparison target can be changed inside the viewer", async ({ page }) => {
   await openStoredProject(page);
-  await page.locator("#open-revisions").click();
+  await clickProjectMenuItem(page, "#open-revisions");
   await page.locator("#revisions-list .revision-row").nth(1).click();
   await page.locator("#preview-revision").click();
 
@@ -512,7 +510,7 @@ test("the comparison target can be changed inside the viewer", async ({ page }) 
 
 test("the graph lays out every version oldest-first and navigates between them", async ({ page }) => {
   await openStoredProject(page);
-  await page.locator("#open-revisions").click();
+  await clickProjectMenuItem(page, "#open-revisions");
   await page.locator("#revisions-list .revision-row").nth(1).click();
   await page.locator("#preview-revision").click();
 
@@ -536,7 +534,7 @@ test("the graph lays out every version oldest-first and navigates between them",
 test("a restore is drawn as an edge back to the version it came from", async ({ page }) => {
   await acceptAskDialogs(page);
   await openStoredProject(page);
-  await page.locator("#open-revisions").click();
+  await clickProjectMenuItem(page, "#open-revisions");
   const rows = page.locator("#revisions-list .revision-row");
   await rows.nth(1).click();
   await page.locator("#restore-revision").click();
@@ -551,7 +549,7 @@ test("a restore is drawn as an edge back to the version it came from", async ({ 
 
 test("discarding unsaved work asks in an app dialog and can be declined", async ({ page }) => {
   await page.getByRole("button", { name: /Label/ }).click();
-  await page.locator("#new-project").click();
+  await clickProjectMenuItem(page, "#new-project");
   const ask = page.locator("#confirm-dialog");
   await expect(ask).toBeVisible();
   // A destructive question never has its confirm button pre-focused.
@@ -559,7 +557,7 @@ test("discarding unsaved work asks in an app dialog and can be declined", async 
   await expect(ask.locator('[data-action="ok"]')).toHaveText(/Verwerfen|Discard/);
   await ask.locator('[data-action="cancel"]').click();
   await expect(page.locator("#canvas .canvas-widget")).toHaveCount(1);
-  await page.locator("#new-project").click();
+  await clickProjectMenuItem(page, "#new-project");
   await ask.locator('[data-action="ok"]').click();
   await expect(page.locator("#canvas .canvas-widget")).toHaveCount(0);
 });
@@ -577,7 +575,7 @@ test("? opens the shortcut overview", async ({ page }) => {
 test("creates a fresh project", async ({ page }) => {
   await page.evaluate((nextProject) => { window.__appState.project = nextProject; }, { ...project, widgets: [{ id: "old", widget_type: "label", children: [], properties: {}, style_tree: {} }] });
   await acceptAskDialogs(page);
-  await page.locator("#new-project").click();
+  await clickProjectMenuItem(page, "#new-project");
   await expect(page.locator("#canvas .canvas-widget")).toHaveCount(0);
 });
 

@@ -46,22 +46,28 @@
           <button class="button subtle compact active" data-pane="canvas" data-i18n="pane.canvas">Canvas</button>
           <button class="button subtle compact" data-pane="properties" data-i18n="pane.properties">Eigenschaften</button>
         </nav>
-        <aside class="panel palette-panel">
-          <details class="designer-sidebar-details palette-details" open>
+        <aside class="panel palette-panel" data-active-tab="widgets">
+          <div id="sidebar-tabs" class="sidebar-tabs" role="tablist" data-i18n-attr="aria-label:sidebar.tabsAria" aria-label="Seitenleiste">
+            <button type="button" role="tab" class="sidebar-tab active" aria-selected="true" data-sidebar-tab="widgets" data-i18n="sidebar.tab.widgets">Bausteine</button>
+            <button type="button" role="tab" class="sidebar-tab" aria-selected="false" data-sidebar-tab="tree" data-i18n="sidebar.tab.tree">Struktur</button>
+            <button type="button" role="tab" class="sidebar-tab" aria-selected="false" data-sidebar-tab="library" data-i18n="sidebar.tab.library">Stile</button>
+            <button type="button" role="tab" class="sidebar-tab" aria-selected="false" data-sidebar-tab="display" data-i18n="sidebar.tab.display">Anzeige</button>
+          </div>
+          <details class="designer-sidebar-details palette-details" data-sidebar-group="widgets" open>
             <summary data-i18n="palette.heading">Bausteine (Widgets)</summary>
             <input id="palette-search" type="search" class="sidebar-search" data-i18n-attr="placeholder:palette.searchPlaceholder" placeholder="Suchen …">
             <div id="palette" class="palette"></div>
             <p id="palette-search-empty" class="hint hidden" data-i18n="palette.searchEmpty">Kein Baustein passt zur Suche.</p>
           </details>
 
-          <details class="designer-sidebar-details hierarchy-details" open>
+          <details class="designer-sidebar-details hierarchy-details" data-sidebar-group="tree" open>
             <summary data-i18n="hierarchy.heading">Hierarchie</summary>
             <input id="hierarchy-search" type="search" class="sidebar-search" data-i18n-attr="placeholder:hierarchy.searchPlaceholder" placeholder="Suchen …">
             <div id="widget-tree" class="widget-tree empty" data-i18n="hierarchy.empty">Noch keine Widgets</div>
             <p id="hierarchy-search-empty" class="hint hidden" data-i18n="hierarchy.searchEmpty">Kein Eintrag passt zur Suche.</p>
           </details>
 
-          <details class="theme-editor-details">
+          <details class="theme-editor-details" data-sidebar-group="library">
             <summary data-i18n="theme.heading">Theme (Standardstil je Widget-Typ)</summary>
             <div class="theme-editor">
               <label><span data-i18n="theme.widgetType">Widget-Typ</span>
@@ -78,7 +84,7 @@
             </div>
           </details>
 
-          <details class="color-library-details">
+          <details class="color-library-details" data-sidebar-group="library" open>
             <summary data-i18n="colorlib.heading">Farbbibliothek</summary>
             <div class="color-library">
               <div id="color-library-list" class="color-library-list"></div>
@@ -102,7 +108,7 @@
             </div>
           </details>
 
-          <details class="font-library-details">
+          <details class="font-library-details" data-sidebar-group="library">
             <summary data-i18n="fontlib.heading">Schriftbibliothek</summary>
             <div class="font-library">
               <label><span data-i18n="fontlib.defaultFont">Standardschrift (Projekt)</span>
@@ -183,30 +189,21 @@
             </div>
           </details>
 
-          <details class="project-management-bar">
-            <summary data-i18n="project.management">Projektverwaltung</summary>
-            <div class="project-toolbar">
-              <label><span data-i18n="project.name">Projektname</span>
-                <input id="project-name" value="display.lvgldesign">
-              </label>
-              <label><span data-i18n="project.appStorage">App-Speicher</span>
-                <select id="server-projects" data-i18n-attr="aria-label:project.savedProjectsAria" aria-label="Gespeicherte Projekte"><option value="" data-i18n="project.savedProjects">Gespeicherte Projekte …</option></select>
-              </label>
-              <button id="load-server-project" class="button subtle" data-i18n="project.load" disabled>Laden</button>
-              <button id="save-server-project" class="button primary" data-i18n="project.saveToApp">In App speichern</button>
-              <button id="delete-server-project" class="button danger compact" data-i18n="project.delete" disabled>Löschen</button>
-              <button id="open-revisions" class="button subtle compact" data-i18n="revisions.open" disabled>Versionen …</button>
-              <button id="check-source" class="button subtle compact" data-i18n="resync.open" data-i18n-attr="title:resync.openTitle" title="Die ESPHome-Konfiguration erneut einlesen und Änderungen anzeigen" disabled>Quelle prüfen …</button>
+          <div class="display-size" data-sidebar-group="display">
+            <strong data-i18n="display.sizeHeading">Displaygröße</strong>
+            <div class="field-row">
+              <label><span data-i18n="toolbar.width">Breite</span> <input id="canvas-width" type="number" min="1" max="4096" value="480"></label>
+              <label><span data-i18n="toolbar.height">Höhe</span> <input id="canvas-height" type="number" min="1" max="4096" value="480"></label>
             </div>
-          </details>
+          </div>
 
-          <details class="msgbox-bar">
+          <details class="msgbox-bar" data-sidebar-group="display" open>
             <summary data-i18n="surface.msgboxSectionHeading">Message boxes</summary>
             <div id="msgbox-list" class="msgbox-list"></div>
             <button id="add-msgbox" type="button" class="button subtle compact" data-i18n="surface.addMsgbox">+ Message box</button>
           </details>
 
-          <details class="background-bar">
+          <details class="background-bar" data-sidebar-group="display">
             <summary data-i18n="background.heading">Referenzbild</summary>
             <div class="background-fields">
               <label class="grow"><span data-i18n="background.sourceUrl">Bildquelle (URL)</span>
@@ -233,8 +230,43 @@
         <section class="workspace">
           <div class="workspace-toolbar">
             <div class="toolbar-group">
-              <label><span data-i18n="toolbar.width">Breite</span> <input id="canvas-width" type="number" min="1" max="4096" value="480"></label>
-              <label><span data-i18n="toolbar.height">Höhe</span> <input id="canvas-height" type="number" min="1" max="4096" value="480"></label>
+              <details id="project-menu" class="project-menu popover-menu">
+                <summary class="button subtle project-menu-summary" data-i18n-attr="title:project.menuTitle" title="Projekt öffnen, speichern, importieren">
+                  <span id="project-dirty-dot" class="project-dirty-dot hidden" aria-hidden="true"></span>
+                  <span id="project-menu-label" class="project-menu-label" data-i18n="designer.status.localProject">Lokales Projekt</span>
+                  <span aria-hidden="true">▾</span>
+                </summary>
+                <div class="project-menu-panel">
+                  <section class="project-menu-section">
+                    <h3 data-i18n="project.section.storage">App-Speicher</h3>
+                    <div class="project-toolbar">
+                    <label><span data-i18n="project.name">Projektname</span>
+                      <input id="project-name" value="display.lvgldesign">
+                    </label>
+                    <label><span data-i18n="project.appStorage">App-Speicher</span>
+                      <select id="server-projects" data-i18n-attr="aria-label:project.savedProjectsAria" aria-label="Gespeicherte Projekte"><option value="" data-i18n="project.savedProjects">Gespeicherte Projekte …</option></select>
+                    </label>
+                    <button id="load-server-project" class="button subtle" data-i18n="project.load" disabled>Laden</button>
+                    <button id="save-server-project" class="button primary" data-i18n="project.saveToApp">In App speichern</button>
+                    <button id="delete-server-project" class="button danger compact" data-i18n="project.delete" disabled>Löschen</button>
+                    <button id="open-revisions" class="button subtle compact" data-i18n="revisions.open" disabled>Versionen …</button>
+                    <button id="check-source" class="button subtle compact" data-i18n="resync.open" data-i18n-attr="title:resync.openTitle" title="Die ESPHome-Konfiguration erneut einlesen und Änderungen anzeigen" disabled>Quelle prüfen …</button>
+                    </div>
+                  </section>
+                  <section class="project-menu-section">
+                    <h3 data-i18n="project.section.file">Datei</h3>
+                    <div class="project-menu-actions">
+                      <button id="new-project" class="button subtle" data-i18n="toolbar.new">Neu</button>
+                      <button id="open-project" class="button subtle" data-i18n="toolbar.open">Öffnen</button>
+                      <button id="import-yaml" class="button subtle" data-i18n-attr="title:toolbar.importYaml" title="Bestehende ESPHome-Konfiguration einlesen"><span data-i18n="toolbar.importYamlLabel">YAML importieren</span></button>
+                      <button id="save-project" class="button subtle" data-i18n="toolbar.download" data-i18n-attr="title:toolbar.downloadTitle" title="Projektdatei herunterladen (Strg+Umschalt+S)">Download</button>
+                    </div>
+                    <input id="project-file" class="hidden" type="file" accept=".lvgldesign,application/json">
+                  </section>
+                </div>
+              </details>
+              <button id="undo" class="button subtle" data-i18n-attr="title:toolbar.undo" title="Rückgängig (Strg+Z)" disabled>↶</button>
+              <button id="redo" class="button subtle" data-i18n-attr="title:toolbar.redo" title="Wiederholen (Strg+Y oder Strg+Umschalt+Z)" disabled>↷</button>
             </div>
             <div class="toolbar-group zoom-group">
               <button id="zoom-out" class="button subtle compact" data-i18n-attr="title:toolbar.zoomOut" title="Verkleinern (Strg+-)">−</button>
@@ -267,34 +299,26 @@
               <button id="line-delete" class="button danger compact" data-i18n-attr="title:glow.toolDeleteSelected" title="Ausgewählte Linie löschen" data-i18n="glow.toolDeleteLabel" disabled>Löschen</button>
               <button id="line-done" class="button subtle compact" data-i18n-attr="title:glow.toolDone" title="Zurück zu Widgets" data-i18n="glow.toolDoneLabel">✓ Fertig</button>
             </div>
-            <div class="toolbar-group">
-              <button id="undo" class="button subtle" data-i18n-attr="title:toolbar.undo" title="Rückgängig (Strg+Z)" disabled>↶</button>
-              <button id="redo" class="button subtle" data-i18n-attr="title:toolbar.redo" title="Wiederholen (Strg+Y oder Strg+Umschalt+Z)" disabled>↷</button>
-            <button id="open-viewer" class="button subtle" data-i18n-attr="title:toolbar.viewer" title="Schreibgeschützte Browser-Vorschau öffnen">Viewer</button>
-            <button id="new-project" class="button subtle" data-i18n="toolbar.new">Neu</button>
-            <button id="open-project" class="button subtle" data-i18n="toolbar.open">Öffnen</button>
-            <button id="import-yaml" class="button subtle" data-i18n-attr="title:toolbar.importYaml" title="Bestehende ESPHome-Konfiguration einlesen"><span data-i18n="toolbar.importYamlLabel">YAML importieren</span></button>
+            <div class="toolbar-group toolbar-primary">
+              <button id="show-shortcuts" type="button" class="button subtle compact" data-i18n-attr="title:shortcuts.button" title="Tastenkürzel (?)">?</button>
               <button id="toolbar-save" class="button subtle" data-i18n="toolbar.save" data-i18n-attr="title:toolbar.saveTitle" title="In App speichern (Strg+S)">Speichern</button>
-              <button id="save-project" class="button subtle" data-i18n="toolbar.download" data-i18n-attr="title:toolbar.downloadTitle" title="Projektdatei herunterladen (Strg+Umschalt+S)">Download</button>
-            <button id="export-project" class="button primary" data-i18n="toolbar.exportYaml">YAML erzeugen</button>
-            <input id="project-file" class="hidden" type="file" accept=".lvgldesign,application/json">
+              <button id="open-viewer" class="button subtle" data-i18n-attr="title:toolbar.viewer" title="Schreibgeschützte Browser-Vorschau öffnen">Viewer</button>
+              <button id="export-project" class="button primary" data-i18n="toolbar.exportYaml">YAML erzeugen</button>
             </div>
           </div>
           <div class="surface-toolbar">
-            <label class="surface-picker"><span data-i18n="surface.workspace">Arbeitsfläche</span>
-              <select id="surface-select" data-i18n-attr="aria-label:surface.selectAria" aria-label="Aktive Seite oder Layer"></select>
-            </label>
+            <div id="surface-tabs" class="surface-tabs" role="tablist" data-i18n-attr="aria-label:surface.selectAria" aria-label="Aktive Seite oder Layer"></div>
             <div class="surface-actions">
               <button id="add-page" type="button" class="button subtle compact" data-i18n="surface.addPage">+ Seite</button>
-              <details id="add-layer-menu" class="add-layer-menu">
+              <details id="add-layer-menu" class="add-layer-menu popover-menu">
                 <summary class="button subtle compact" data-i18n-attr="title:surface.addLayerMenuTitle" title="Bottom- oder Top-Layer hinzufügen">+ Layer ▾</summary>
                 <div class="add-layer-menu-panel">
                   <button id="add-bottom-layer" type="button" class="button subtle compact" data-i18n="surface.addBottomLayer">+ Bottom-Layer</button>
                   <button id="add-top-layer" type="button" class="button subtle compact" data-i18n="surface.addTopLayer">+ Top-Layer</button>
                 </div>
               </details>
-              <button id="surface-up" type="button" class="button subtle compact" data-i18n-attr="title:surface.moveUp" title="Seite nach oben verschieben">↑</button>
-              <button id="surface-down" type="button" class="button subtle compact" data-i18n-attr="title:surface.moveDown" title="Seite nach unten verschieben">↓</button>
+              <button id="surface-up" type="button" class="button subtle compact" data-i18n-attr="title:surface.moveUp" title="Seite nach vorne verschieben">←</button>
+              <button id="surface-down" type="button" class="button subtle compact" data-i18n-attr="title:surface.moveDown" title="Seite nach hinten verschieben">→</button>
               <button id="delete-surface" type="button" class="button danger compact" data-i18n="surface.remove">Entfernen</button>
             </div>
             <label id="page-wrap-field" class="checkbox-field"><span data-i18n="surface.pageWrap">Seiten umlaufend</span>
@@ -331,6 +355,7 @@
             </details>
           </div>
           <div class="canvas-stage">
+            <p id="canvas-empty-hint" class="canvas-empty-hint hidden" data-i18n="canvas.emptyHint">Noch leer – links unter „Bausteine“ ein Widget anklicken, um es zu platzieren.</p>
             <div id="canvas-scaler" class="canvas-scaler">
               <div id="canvas" class="canvas" data-i18n-attr="aria-label:canvas.ariaLabel" aria-label="LVGL-Zeichenfläche">
                 <div id="canvas-background" class="canvas-background"></div>

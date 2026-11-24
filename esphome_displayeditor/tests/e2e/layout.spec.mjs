@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { mockApi, openStoredProject, sourcePlanWithChanges } from "./mock-api.mjs";
+import { clickProjectMenuItem, mockApi, openProjectMenu, openStoredProject, sourcePlanWithChanges } from "./mock-api.mjs";
 
 let apiControl;
 
@@ -36,7 +36,7 @@ for (const height of [620, 768, 900]) {
     await page.goto("/");
     await expect(page.locator("#health")).toHaveClass(/ok/);
     await openStoredProject(page);
-    await page.locator("#open-revisions").click();
+    await clickProjectMenuItem(page, "#open-revisions");
     await page.locator("#revisions-list .revision-row").nth(1).click();
     await expect(page.locator("#revisions-diff .diff-line")).not.toHaveCount(0);
 
@@ -90,7 +90,7 @@ test("the viewer stacks toolbar, history bar and stage without gaps", async ({ p
   await page.goto("/");
   await expect(page.locator("#health")).toHaveClass(/ok/);
   await openStoredProject(page);
-  await page.locator("#open-revisions").click();
+  await clickProjectMenuItem(page, "#open-revisions");
   await page.locator("#revisions-list .revision-row").nth(1).click();
   await page.locator("#preview-revision").click();
   await expect(page.locator("#viewer-history-bar")).toBeVisible();
@@ -127,7 +127,7 @@ test("the comparison switch stays on one line", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#health")).toHaveClass(/ok/);
   await openStoredProject(page);
-  await page.locator("#open-revisions").click();
+  await clickProjectMenuItem(page, "#open-revisions");
   await page.locator("#revisions-list .revision-row").nth(1).click();
   await page.locator("#preview-revision").click();
   await expect(page.locator("#viewer-history-bar")).toBeVisible();
