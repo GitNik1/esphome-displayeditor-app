@@ -127,10 +127,11 @@ import { createJsonSocket } from "./services/websocket.js";
 import { createScenarioEditor } from "./viewer/scenario-editor.js";
 import {
   applyRuntimeEvent,
-  deviceTableColumns,
   formatDeviceLogs as formatLogs,
+  infoRows,
   mergeDeviceState,
 } from "./devices/model.js";
+import { renderDeviceTables, renderKeyValueList } from "./devices/view.js";
 import { createBuilderView } from "./builder/view.js";
 import { pointFromClient, snapAngle } from "./canvas/geometry.js";
 import { applyWidgetLayout, configureCanvas, createCanvasLayers } from "./canvas/view.js";
@@ -490,6 +491,8 @@ async function initialize() {
     });
     renderStateChoices();
     $("#health").classList.toggle("ok", health.status === "ok");
+    $("#health-label").textContent = t(health.status === "ok" ? "app.health.ok" : "app.health.degraded");
+    $("#health").title = t("app.health.title", { version: system.version || "?" });
     $("#profile").textContent = `${system.access_level} · ${system.user.role} · ${system.user.display_name || system.user.name || "Ingress"}`;
     $("#system-json").textContent = JSON.stringify({ system, ...capabilityData }, null, 2);
     renderSystemStatus(system, capabilityData.capabilities || {});
@@ -521,6 +524,8 @@ async function initialize() {
     }
   } catch (/** @type {any} */ error) {
     $("#profile").textContent = t("app.tagline.unreachable");
+    $("#health").classList.remove("ok");
+    $("#health-label").textContent = t("app.health.down");
     toast(error.message, true, error.details);
   }
   renderDesigner();
@@ -930,7 +935,11 @@ function bindDevices() {
   $$(".device-subtab").forEach((tab) => tab.addEventListener("click", () => {
     $$(".device-subtab").forEach((item) => item.classList.toggle("active", item === tab));
     $$(".device-panel").forEach((panel) => panel.classList.toggle("active", panel.id === `device-${tab.dataset.devicePanel}`));
+    // The filter only means something for the two tables.
+    const tabular = ["entities", "states"].includes(tab.dataset.devicePanel);
+    $("#device-filter").classList.toggle("hidden", !tabular);
   }));
+  $("#device-filter").addEventListener("input", () => renderDeviceTables(document, state, t));
   // Phone layout only, mirrors #back-to-configs - a no-op above the
   // breakpoint where list and detail already show side by side.
   $("#back-to-devices").addEventListener("click", () => {
@@ -977,6 +986,10 @@ function renderDeviceList() {
   list.replaceChildren();
   list.className = "device-list";
   $(".devices-view").classList.toggle("no-devices", !state.devices.length);
+  // Sub-tabs over empty panels said nothing; until a device is picked the
+  // detail area explains what to do instead.
+  $(".devices-view").classList.toggle("no-selection", !state.selectedDevice);
+  $("#device-detail-empty").textContent = t(state.devices.length ? "devices.pickHint" : "devices.detailEmptyHint");
   if (!state.devices.length) {
     list.classList.add("empty");
     list.textContent = t("devices.empty");
@@ -1011,6 +1024,8 @@ function resetDeviceDetails() {
   $("#device-connection").textContent = "–";
   ["edit-device", "remove-device", "reconnect-device"].forEach((id) => { $(`#${id}`).disabled = true; });
   $("#device-info pre").textContent = t("devices.noData");
+  $("#device-info-list").replaceChildren();
+  state.deviceEntities = [];
   $("#device-entities").replaceChildren(Object.assign(document.createElement("div"), { className: "empty", textContent: t("devices.noEntities") }));
   $("#device-states").replaceChildren(Object.assign(document.createElement("div"), { className: "empty", textContent: t("devices.noStates") }));
   $("#device-logs pre").textContent = t("devices.noLogs");
@@ -1034,45 +1049,14 @@ async function loadDeviceDetails(/** @type {any} */ deviceId) {
     $("#device-info pre").textContent = Object.keys(info).length
       ? JSON.stringify(info, null, 2)
       : t("devices.noInfoYet");
-    renderDeviceTable($("#device-entities"), entities, ["type", "name", "object_id", "key"]);
+    renderKeyValueList($("#device-info-list"), infoRows(info), t("devices.noInfoYet"));
+    state.deviceEntities = entities;
     state.deviceStates = states;
-    renderDeviceTable($("#device-states"), state.deviceStates, ["type", "key", "available", "state"]);
+    renderDeviceTables(document, state, t);
     $("#device-logs pre").textContent = formatDeviceLogs(logs);
   } catch (/** @type {any} */ error) {
     toast(error.message, true, error.details);
   }
-}
-
-function renderDeviceTable(/** @type {any} */ container, /** @type {any} */ rows, /** @type {any} */ preferredColumns) {
-  container.replaceChildren();
-  if (!rows.length) {
-    container.append(Object.assign(document.createElement("div"), { className: "empty", textContent: t("devices.noDataYet") }));
-    return;
-  }
-  const columns = deviceTableColumns(rows, preferredColumns);
-  const table = document.createElement("table");
-  table.className = "device-data-table";
-  const head = document.createElement("thead");
-  const headRow = document.createElement("tr");
-  columns.forEach((column) => {
-    const cell = document.createElement("th");
-    cell.textContent = column;
-    headRow.append(cell);
-  });
-  head.append(headRow);
-  const body = document.createElement("tbody");
-  rows.forEach((/** @type {any} */ row) => {
-    const line = document.createElement("tr");
-    columns.forEach((column) => {
-      const cell = document.createElement("td");
-      const value = row[column];
-      cell.textContent = typeof value === "object" ? JSON.stringify(value) : String(value ?? "");
-      line.append(cell);
-    });
-    body.append(line);
-  });
-  table.append(head, body);
-  container.append(table);
 }
 
 function formatDeviceLogs(/** @type {any} */ logs) {
@@ -1101,7 +1085,9 @@ async function saveDevice(/** @type {any} */ event) {
     name: $("#device-name").value.trim(),
     host: $("#device-host").value.trim(),
     port: Number($("#device-port").value),
-    encryption_key_ref: $("#device-key-ref").value.trim(),
+    // Almost always the same slug as the device id; an empty field takes it
+    // instead of failing a required check the user had no reason to expect.
+    encryption_key_ref: $("#device-key-ref").value.trim() || editing || $("#device-id").value.trim(),
   };
   const encryptionKey = $("#device-key").value.trim();
   try {
@@ -1162,7 +1148,7 @@ function connectDeviceEvents() {
     } else if (event.type === "state") {
       if (event.device_id === state.selectedDevice) {
         mergeDeviceState(state.deviceStates, event.state);
-        renderDeviceTable($("#device-states"), state.deviceStates, ["type", "key", "available", "state"]);
+        renderDeviceTables(document, state, t);
       }
       updateViewerRuntimeEvent(event);
       renderRuntimeBindingStatus();

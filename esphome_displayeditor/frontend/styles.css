@@ -1019,3 +1019,18 @@ dialog::backdrop { background: #03070bc7; }
 .viewer-controls-divider { align-self: stretch; width: 1px; margin: 2px 3px; background: var(--line); }
 .viewer-scenario-run.active { border-color: var(--accent); color: var(--text); background: #20c7b71f; }
 @media (max-width: 700px) { .viewer-controls-divider { display: none; } }
+
+/* --- Devices and system: readable key/value view, filters, capabilities -- */
+.kv-list { display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr); gap: 6px 18px; margin: 0 0 14px; font-size: 13px; }
+.kv-list dt { color: var(--muted); }
+.kv-list dd { margin: 0; overflow-wrap: anywhere; user-select: text; }
+.raw-json { margin-top: 6px; }
+.raw-json > summary { color: var(--muted); font-size: 12px; cursor: pointer; user-select: none; }
+.raw-json > summary:hover { color: var(--text); }
+.raw-json pre { margin-top: 8px; }
+.device-panel .raw-json pre { min-height: 0; }
+.device-filter { margin-left: auto; width: min(220px, 40%); padding: 5px 9px; font-size: 12px; }
+.devices-view.no-selection:not(.no-devices) .device-subtabs,
+.devices-view.no-selection:not(.no-devices) .device-panel { display: none; }
+.devices-view.no-selection:not(.no-devices) .device-detail-empty { display: block; padding: 18px; color: var(--muted); max-width: 46ch; }
+.health:not(.ok) { color: var(--warning); }

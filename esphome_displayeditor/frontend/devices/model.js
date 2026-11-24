@@ -58,3 +58,50 @@ export function applyRuntimeEvent(snapshot, event) {
   device.last_seen = runtimeState.received_at || device.last_seen;
   return snapshot;
 }
+
+/** @param {unknown} value */
+function displayValue(value) {
+  if (value === null || value === undefined || value === "") return "–";
+  if (typeof value === "boolean") return value ? "✓" : "✗";
+  if (Array.isArray(value)) return value.map((item) => (typeof item === "object" ? JSON.stringify(item) : String(item))).join(", ");
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+
+/**
+ * A flat key/value list for a nested info object: one level of nesting is
+ * spelled out as "parent · child", deeper values stay compact JSON. Raw JSON
+ * remains available next to it; this is the readable view.
+ * @param {Record<string, unknown>} info
+ * @returns {{ key: string, value: string }[]}
+ */
+export function infoRows(info) {
+  /** @type {{ key: string, value: string }[]} */
+  const rows = [];
+  for (const [key, value] of Object.entries(info || {})) {
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      const entries = Object.entries(/** @type {Record<string, unknown>} */ (value));
+      if (!entries.length) rows.push({ key, value: "–" });
+      for (const [child, childValue] of entries) rows.push({ key: `${key} · ${child}`, value: displayValue(childValue) });
+    } else {
+      rows.push({ key, value: displayValue(value) });
+    }
+  }
+  return rows;
+}
+
+/**
+ * Case-insensitive filter over every column of a device table; all words
+ * of the query must occur somewhere in the row.
+ * @template {Record<string, unknown>} T
+ * @param {T[]} rows @param {string} query
+ * @returns {T[]}
+ */
+export function filterRows(rows, query) {
+  const words = String(query || "").toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return rows;
+  return rows.filter((row) => {
+    const text = Object.values(row).map((value) => (typeof value === "object" ? JSON.stringify(value) : String(value ?? ""))).join(" ").toLocaleLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+}

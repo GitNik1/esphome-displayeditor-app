@@ -20,11 +20,14 @@ export function createDevicesController(api) {
     /** @param {DeviceInput} device @param {string | null} [editingId]
      * @param {string} [encryptionKey] */
     async save(device, editingId = null, encryptionKey = "") {
-      await api(editingId ? `admin/devices/${encodeURIComponent(editingId)}` : "admin/devices", {
-        method: editingId ? "PUT" : "POST", body: JSON.stringify(device),
-      });
+      // The key first: the backend validates it (Base64, 32 bytes), and a
+      // rejected key must not leave a half-created device behind that a
+      // corrected second attempt then collides with.
       if (encryptionKey) await api(`admin/device-secrets/${encodeURIComponent(device.encryption_key_ref)}`, {
         method: "PUT", body: JSON.stringify({ encryption_key: encryptionKey }),
+      });
+      await api(editingId ? `admin/devices/${encodeURIComponent(editingId)}` : "admin/devices", {
+        method: editingId ? "PUT" : "POST", body: JSON.stringify(device),
       });
     },
     /** @param {string} id */
