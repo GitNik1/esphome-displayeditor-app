@@ -901,8 +901,13 @@
             </div>
             <div class="yaml-editor-status">
               <span id="yaml-dirty-status" data-i18n="configs.noFileLoaded">Keine Datei geladen</span>
+              <span id="config-next-step" class="config-next-step" aria-live="polite"></span>
               <span id="yaml-cursor-status" data-i18n="configs.cursorStatusDefault">Zeile 1, Spalte 1</span>
             </div>
+          </div>
+          <div id="config-output-head" class="config-output-head hidden" data-status="info">
+            <strong id="config-output-title"></strong>
+            <button id="close-config-output" type="button" class="icon-button" data-i18n-attr="aria-label:configs.output.close" aria-label="Ausgabe schließen">×</button>
           </div>
           <pre id="config-output" class="output hidden"></pre>
           <section id="builder-jobs" class="builder-jobs hidden">

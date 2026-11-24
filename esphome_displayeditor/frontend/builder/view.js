@@ -1,6 +1,7 @@
 // @ts-check
 
 import { encodedName } from "../api/client.js";
+import { showOutputPanel } from "../configurations/output-panel.js";
 import {
   applyBuilderEvent,
   builderAvailability,
@@ -86,7 +87,8 @@ export function createBuilderView({
     const { output } = els;
     output.classList.remove("diff-output");
     output.textContent = t("config.output.validating");
-    output.classList.remove("hidden");
+    const title = t("configs.validateEsphome");
+    showOutputPanel(output, title, "info");
     try {
       const result = await controller.validate(encodedName(name));
       const lines = Array.isArray(result.output) ? result.output.join("\n") : "";
@@ -95,8 +97,10 @@ export function createBuilderView({
         : "";
       const verdict = result.valid ? t("config.output.espValid") : t("config.output.espInvalid");
       output.textContent = `${verdict}\nRevision: ${result.revision}${validity}\n\n${lines}`.trim();
+      showOutputPanel(output, title, result.valid ? "ok" : "error");
     } catch (/** @type {any} */ error) {
       output.textContent = `${error.code || t("config.output.errorFallback")}: ${error.message}`;
+      showOutputPanel(output, title, "error");
       notifyError(error);
     }
   }

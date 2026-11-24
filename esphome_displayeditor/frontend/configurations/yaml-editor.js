@@ -122,6 +122,18 @@ export function createYamlEditor(els, state, t, onChange = () => {}) {
       editor.value = content;
       markSaved(content);
     },
+    /** Ctrl+F: the search field, prefilled with a one-line selection. */
+    focusSearch() {
+      if (els.search.disabled) return;
+      const selected = editor.value.slice(editor.selectionStart, editor.selectionEnd);
+      if (selected && !selected.includes("\n")) els.search.value = selected;
+      els.search.focus();
+      els.search.select();
+    },
+    /** F3 / Shift+F3: the next or previous hit of the current search. @param {number} direction */
+    findNext(direction) {
+      if (els.search.value) find(direction);
+    },
     /** Put the cursor on a 1-based line and column. @param {number} line @param {number} column */
     jumpTo(line, column) {
       const offset = offsetForLineColumn(editor.value, line, column);

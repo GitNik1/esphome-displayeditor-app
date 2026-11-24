@@ -204,3 +204,42 @@ test("validates, compiles, follows and cancels firmware jobs", async ({ page }) 
   });
   await expect(page.locator("#builder-job-list .builder-job")).toHaveCount(2);
 });
+
+test("the workflow says the next step and keys work inside the editor", async ({ page }) => {
+  const editor = page.locator("#yaml-editor");
+  const next = page.locator("#config-next-step");
+  const lang = await page.evaluate(() => document.documentElement.lang || "de");
+  const text = (key) => STRINGS[lang.startsWith("en") ? "en" : "de"][key];
+
+  await expect(next).toHaveText(/\S/);
+  await editor.fill(config.active.replace("name: display", "name: hall"));
+  await expect(next).toHaveText(text("configs.next.saveDraft"));
+  // Diff, merge and publish act on the saved draft: they wait for a save.
+  await expect(page.locator("#show-diff")).toBeDisabled();
+  await expect(page.locator("#show-diff")).toHaveAttribute("title", text("configs.hint.saveDraftFirst"));
+
+  await editor.press("Control+s");
+  await expect(page.locator("#yaml-dirty-status")).not.toHaveClass(/dirty/);
+  expect(config.draft.content).toContain("name: hall");
+  await expect(next).toHaveText(text("configs.next.publish"));
+  await expect(page.locator("#show-diff")).toBeEnabled();
+
+  // The output panel names the action and whether it passed, and closes.
+  await page.locator("#check-yaml").click();
+  await expect(page.locator("#config-output-head")).toBeVisible();
+  await expect(page.locator("#config-output-head")).toHaveAttribute("data-status", "ok");
+  await expect(page.locator("#config-output-title")).toHaveText(text("configs.checkYaml"));
+  await page.locator("#close-config-output").click();
+  await expect(page.locator("#config-output")).toBeHidden();
+  await expect(page.locator("#config-output-head")).toBeHidden();
+
+  // Ctrl+F jumps to the search with a one-line selection already filled in.
+  await editor.evaluate((node) => {
+    const start = node.value.indexOf("hall");
+    node.focus();
+    node.setSelectionRange(start, start + 4);
+  });
+  await editor.press("Control+f");
+  await expect(page.locator("#yaml-search")).toBeFocused();
+  await expect(page.locator("#yaml-search")).toHaveValue("hall");
+});
