@@ -73,3 +73,40 @@ export function offsetForLineColumn(content, line, column) {
   offset += Math.max(0, (Number(column) || 1) - 1);
   return Math.min(offset, content.length);
 }
+
+/**
+ * @typedef {object} StageInput
+ * @property {boolean} hasConfig
+ * @property {boolean} dirty Unsaved edits in the editor.
+ * @property {boolean} hasDraft A saved draft exists.
+ * @property {boolean} canWriteDraft
+ * @property {boolean} canPublish
+ * @property {boolean} canBuild Validate, compile or install is available.
+ */
+
+/**
+ * The one next step of draft -> publish -> device, as an i18n key. The
+ * toolbar shows eight buttons; this says which one matters now.
+ * @param {StageInput} input
+ */
+export function nextStepHint(input) {
+  if (!input.hasConfig) return "configs.next.open";
+  if (input.dirty) return input.canWriteDraft ? "configs.next.saveDraft" : "configs.next.readOnly";
+  if (input.hasDraft) return input.canPublish ? "configs.next.publish" : "configs.next.draftOnly";
+  return input.canBuild ? "configs.next.build" : "configs.next.active";
+}
+
+/**
+ * Diff, merge and publish all act on the saved draft. With unsaved edits in
+ * the editor they would silently use the older saved text, so they wait for
+ * a save first - the returned i18n key is the reason shown on the button.
+ * @param {{ hasConfig: boolean, dirty: boolean, hasDraft: boolean, allowed: boolean }} input
+ * @returns {string | null}
+ */
+export function draftActionBlocker(input) {
+  if (!input.hasConfig) return "configs.hint.noConfig";
+  if (input.dirty) return "configs.hint.saveDraftFirst";
+  if (!input.hasDraft) return "configs.hint.noDraft";
+  if (!input.allowed) return "configs.hint.noPermission";
+  return null;
+}

@@ -1,7 +1,10 @@
 // @ts-check
 
 import { encodedName } from "../api/client.js";
+import { builderAvailability } from "../builder/model.js";
 import { renderUnifiedDiff } from "./diff-view.js";
+import { draftActionBlocker, nextStepHint } from "./editor-model.js";
+import { hideOutputPanel, showOutputPanel } from "./output-panel.js";
 import { createYamlEditor } from "./yaml-editor.js";
 
 /** @typedef {import("../api/client.js").ApiClient} ApiClient */
@@ -14,6 +17,7 @@ import { createYamlEditor } from "./yaml-editor.js";
  *   activeConfig: string | null, activeRevision: string | null, hasDraft: boolean,
  *   draftRevision: string | null, yamlDirty: boolean, yamlLoadedContent: string,
  *   configurations: ConfigurationEntry[], capabilities: Record<string, unknown>,
+ *   builderRequestsRunning: Set<string>,
  * }} WorkspaceState
  */
 /**
@@ -78,23 +82,36 @@ export function createConfigurationWorkspace({ els, state, api, t, toast, confir
     els.saveDraft.disabled = !hasConfig || !canWrite || busy.has("save");
     els.saveDraft.title = !hasConfig ? noConfig : !canWrite ? t("configs.hint.noPermission") : "";
 
-    els.showDiff.disabled = !state.hasDraft;
-    els.showDiff.title = !hasConfig ? noConfig : !state.hasDraft ? t("configs.hint.noDraft") : "";
+    // Diff, merge and publish act on the saved draft; with unsaved edits in
+    // the editor they would silently use the older saved text.
+    const dirty = Boolean(state.yamlDirty);
+    /** @type {[HTMLButtonElement, boolean, string?][]} */
+    const draftActions = [
+      [els.showDiff, true],
+      [els.mergeDraft, canWrite],
+      [els.publish, canPublish, "publish"],
+    ];
+    for (const [button, allowed, operation] of draftActions) {
+      const blocker = draftActionBlocker({ hasConfig, dirty, hasDraft: Boolean(state.hasDraft), allowed });
+      button.disabled = Boolean(blocker) || Boolean(operation && busy.has(operation));
+      button.title = blocker ? t(blocker) : "";
+    }
+    renderNextStep();
+  }
 
-    els.mergeDraft.disabled = !state.hasDraft || !canWrite;
-    els.mergeDraft.title = !hasConfig ? noConfig
-      : !state.hasDraft ? t("configs.hint.noDraft")
-      : !canWrite ? t("configs.hint.noPermission")
-      : "";
-
-    // Publishing sends the saved draft; with unsaved edits in the editor
-    // it would publish something other than what is on screen.
-    els.publish.disabled = !state.hasDraft || !canPublish || state.yamlDirty || busy.has("publish");
-    els.publish.title = !hasConfig ? noConfig
-      : !state.hasDraft ? t("configs.hint.noDraft")
-      : !canPublish ? t("configs.hint.noPermission")
-      : state.yamlDirty ? t("configs.hint.saveDraftFirst")
-      : "";
+  // The toolbar shows eight buttons; this line says which one matters now.
+  function renderNextStep() {
+    const next = els.view.querySelector("#config-next-step");
+    if (!next) return;
+    const available = builderAvailability(state);
+    next.textContent = t(nextStepHint({
+      hasConfig: Boolean(state.activeConfig),
+      dirty: Boolean(state.yamlDirty),
+      hasDraft: Boolean(state.hasDraft),
+      canWriteDraft: Boolean(state.capabilities["configuration.write_draft"]),
+      canPublish: Boolean(state.capabilities["configuration.publish"]),
+      canBuild: available.validate || available.compile || available.install,
+    }));
   }
 
   async function loadList() {
@@ -155,7 +172,7 @@ export function createConfigurationWorkspace({ els, state, api, t, toast, confir
       editor.load(content, Boolean(state.capabilities["configuration.write_draft"]));
       els.checkYaml.disabled = false;
       els.checkYaml.title = "";
-      els.output.classList.add("hidden");
+      hideOutputPanel(els.output);
       builder.updateButtons();
       await loadList();
     } catch (error) { notifyError(error); }
@@ -196,7 +213,7 @@ export function createConfigurationWorkspace({ els, state, api, t, toast, confir
       els.output.textContent = result.valid
         ? t("config.output.yamlValid", { revision: result.revision })
         : t("config.output.yamlError", { line: result.line, column: result.column, error: result.error });
-      els.output.classList.remove("hidden");
+      showOutputPanel(els.output, t("configs.checkYaml"), result.valid ? "ok" : "error");
       if (!result.valid) editor.jumpTo(result.line, result.column);
     } catch (error) { notifyError(error); }
   }
@@ -211,7 +228,7 @@ export function createConfigurationWorkspace({ els, state, api, t, toast, confir
         els.output.classList.remove("diff-output");
         els.output.textContent = t("config.output.noDifferences");
       }
-      els.output.classList.remove("hidden");
+      showOutputPanel(els.output, t("configs.diff"), "info");
     } catch (error) { notifyError(error); }
   }
 
@@ -297,6 +314,27 @@ export function createConfigurationWorkspace({ els, state, api, t, toast, confir
       // this is what "leaving" the detail view means. A no-op above the
       // breakpoint, where both panels show side by side regardless.
       els.backToList.addEventListener("click", () => els.view.classList.add("showing-list"));
+      els.view.querySelector("#close-config-output")
+        ?.addEventListener("click", () => hideOutputPanel(els.output));
+      // Editor keys while this view is showing: Ctrl+S saves the draft,
+      // Ctrl+F jumps to the search, F3 / Shift+F3 step through its hits.
+      els.view.ownerDocument.addEventListener("keydown", (event) => {
+        if (!els.view.classList.contains("active")) return;
+        if (els.view.ownerDocument.querySelector("dialog[open]")) return;
+        const modifier = (event.ctrlKey || event.metaKey) && !event.altKey;
+        const key = event.key.toLowerCase();
+        if (modifier && key === "s") {
+          event.preventDefault();
+          if (state.yamlDirty) saveDraft();
+        } else if (modifier && key === "f") {
+          event.preventDefault();
+          editor.focusSearch();
+        } else if (event.key === "F3") {
+          event.preventDefault();
+          editor.findNext(event.shiftKey ? -1 : 1);
+        }
+      });
+      updateDraftButtons();
     },
     loadList,
     open,

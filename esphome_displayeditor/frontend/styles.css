@@ -1004,3 +1004,13 @@ dialog::backdrop { background: #03070bc7; }
 .project-menu-panel label { align-items: stretch; text-align: left; }
 .project-menu-panel .project-toolbar input, .project-menu-panel .project-toolbar select { width: 100%; }
 .project-menu-panel .project-toolbar .button, .project-menu-actions .button { padding: 7px 10px; font-size: 13px; }
+
+/* --- Configurations: next-step hint and output header -------------------- */
+.config-next-step { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); opacity: .8; }
+.config-output-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px 6px 20px; border-top: 1px solid var(--line); background: #0e1722; font-size: 12px; }
+.config-output-head::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.config-output-head[data-status="ok"]::before { background: var(--accent); }
+.config-output-head[data-status="error"]::before { background: var(--danger); }
+.config-output-head[data-status="error"] strong { color: var(--danger); }
+.config-output-head strong { flex: 1; }
+.config-output-head + .output { border-top: 0; }

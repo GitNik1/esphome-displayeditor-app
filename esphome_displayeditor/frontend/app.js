@@ -459,7 +459,7 @@ function bindLanguageSwitch() {
 // undownloaded, unpublished designer project.
 function bindUnloadGuard() {
   window.addEventListener("beforeunload", (/** @type {any} */ event) => {
-    if (!state.projectDirty) return;
+    if (!state.projectDirty && !state.yamlDirty) return;
     event.preventDefault();
     event.returnValue = "";
   });
