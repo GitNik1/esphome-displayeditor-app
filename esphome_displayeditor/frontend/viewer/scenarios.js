@@ -69,7 +69,55 @@ export function renderViewerScenarioButtons(list, scenarios, onRun, suggestionCo
     button.title = trigger
       ? t("viewer.scenario.triggerTitle", { action: `${scenario.on?.name}${scenario.on?.payload == null ? "" : `: ${typeof scenario.on.payload === "string" ? scenario.on.payload : JSON.stringify(scenario.on.payload)}`}` })
       : t("viewer.scenario.runTitle", { count: scenario.actions.length });
+    button.dataset.scenario = scenario.name;
     button.addEventListener("click", () => onRun(scenario));
     list.append(button);
   });
+}
+
+/**
+ * Marks the scenario whose state the Viewer currently shows; null clears
+ * the mark (after "Reset", or once the user changes the display by hand).
+ * @param {HTMLElement} list @param {string | null} name
+ */
+export function markActiveScenario(list, name) {
+  list.querySelectorAll(".viewer-scenario-run").forEach((node) => {
+    const button = /** @type {HTMLElement} */ (node);
+    const active = name !== null && button.dataset.scenario === name;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+}
+
+/**
+ * Viewer keyboard map, pure: page navigation, zoom and reset while focus is
+ * not in a field. Returns a command name or null.
+ * @param {{ key: string, ctrlKey?: boolean, metaKey?: boolean, altKey?: boolean }} event
+ * @param {{ typing: boolean }} context
+ * @returns {"pagePrevious" | "pageNext" | "zoomIn" | "zoomOut" | "fit" | "zoom100" | "reset" | null}
+ */
+export function viewerShortcut(event, context) {
+  if (context.typing || event.ctrlKey || event.metaKey || event.altKey) return null;
+  switch (event.key) {
+    case "ArrowLeft":
+    case "PageUp":
+      return "pagePrevious";
+    case "ArrowRight":
+    case "PageDown":
+      return "pageNext";
+    case "+":
+    case "=":
+      return "zoomIn";
+    case "-":
+      return "zoomOut";
+    case "0":
+      return "fit";
+    case "1":
+      return "zoom100";
+    case "r":
+    case "R":
+      return "reset";
+    default:
+      return null;
+  }
 }
