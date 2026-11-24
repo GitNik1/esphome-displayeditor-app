@@ -307,10 +307,20 @@ export async function mockApi(page, { configurations = false } = {}) {
   return control;
 }
 
+// Project storage, versions and the source check live in the project menu
+// in the designer toolbar; open it the way a user would.
+export async function openProjectMenu(page) {
+  const menu = page.locator("#project-menu");
+  if (!(await menu.evaluate((node) => node.open))) await menu.locator("summary").click();
+}
+
+export async function clickProjectMenuItem(page, selector) {
+  await openProjectMenu(page);
+  await page.locator(selector).click();
+}
+
 export async function openStoredProject(page) {
-  await page.locator("#server-projects").evaluate((select) => {
-    select.closest("details").open = true;
-  });
+  await openProjectMenu(page);
   await page.locator("#server-projects").selectOption("display.lvgldesign");
   await page.locator("#load-server-project").click();
   await expect(page.locator("#open-revisions")).toBeEnabled();

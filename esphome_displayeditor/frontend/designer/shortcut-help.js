@@ -7,9 +7,10 @@ import { formatKeys, SHORTCUT_OVERVIEW } from "./shortcuts.js";
  * fresh on every open so it follows a language switch.
  * @param {Document} doc
  * @param {(key: string) => string} t
- * @param {boolean} mac Spell Mod as ⌘ instead of Ctrl.
  */
-export function showShortcutHelp(doc, t, mac) {
+export function showShortcutHelp(doc, t) {
+  // Spell Mod as ⌘ on Apple keyboards.
+  const mac = /Mac|iPhone|iPad/.test(doc.defaultView?.navigator.platform || "");
   const dialog = doc.createElement("dialog");
   dialog.className = "shortcuts-dialog";
   dialog.setAttribute("aria-label", t("shortcuts.title"));

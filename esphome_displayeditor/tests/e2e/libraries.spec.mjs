@@ -20,7 +20,8 @@ const textColor = (page) => page.evaluate(
 
 test("the colour library adds, renames and deletes colours and keeps their references", async ({ page }) => {
   await acceptAskDialogs(page);
-  await page.locator(".color-library-details summary").click();
+  await page.locator('#sidebar-tabs [data-sidebar-tab="library"]').click();
+  await expect(page.locator(".color-library-details")).toHaveAttribute("open", "");
   const entries = page.locator("#color-library-list .color-library-item");
   const error = page.locator("#color-library-error");
   await expect(page.locator("#color-library-list .color-library-empty")).toBeVisible();
@@ -40,10 +41,13 @@ test("the colour library adds, renames and deletes colours and keeps their refer
   await expect(page.locator("#color-library-id")).toHaveValue("");
 
   // A widget refers to the colour by its id; renaming the colour follows it.
+  // The palette and the libraries are separate sidebar tabs.
+  await page.locator('#sidebar-tabs [data-sidebar-tab="widgets"]').click();
   await page.getByRole("button", { name: /Label/ }).click();
   await page.evaluate(() => {
     window.__appState.project.widgets[0].style_tree = { text_color: "status_ok" };
   });
+  await page.locator('#sidebar-tabs [data-sidebar-tab="library"]').click();
   await entries.first().getByRole("button").first().click();
   await expect(page.locator("#color-library-id")).toHaveValue("status_ok");
   await expect(page.locator("#cancel-color-library-edit")).toBeVisible();

@@ -58,9 +58,11 @@ import { normalizeProjectName } from "./project/names.js";
 import { askSaveConflict, suggestedCopyName } from "./dialogs/save-conflict.js";
 import { createConfirmations } from "./dialogs/confirm.js";
 import { bindDialogCloseButtons } from "./dialogs/close-buttons.js";
+import { bindPopoverMenus, bindSidebarTabs } from "./shell/sidebar.js";
 import { askText } from "./dialogs/text-prompt.js";
 import { askImageSource } from "./dialogs/image-source.js";
 import { showShortcutHelp } from "./designer/shortcut-help.js";
+import { renderProjectStatus, renderSurfaceTabs } from "./designer/surface-tabs.js";
 import { designerShortcut } from "./designer/shortcuts.js";
 import { createNotifications } from "./shell/notifications.js";
 import { copyText } from "./shell/clipboard.js";
@@ -1337,6 +1339,9 @@ function bindDesignerPaneSwitch() {
 }
 
 function bindDesigner() {
+  bindSidebarTabs(document);
+  bindPopoverMenus(document);
+  $("#show-shortcuts").addEventListener("click", () => showShortcutHelp(document, t));
   bindDesignerPaneSwitch();
   bindThemeEditor();
   colorLibraryView.bind();
@@ -1711,7 +1716,7 @@ function runDesignerShortcut(/** @type {{command: string, step?: number}} */ sho
     zoomReset: () => setZoom(1),
     zoomIn: () => setZoom(state.zoom * 1.25),
     zoomOut: () => setZoom(state.zoom / 1.25),
-    help: () => showShortcutHelp(document, t, /Mac|iPhone|iPad/.test(navigator.platform || "")),
+    help: () => showShortcutHelp(document, t),
   };
   commands[shortcut.command]?.();
 }
@@ -3355,17 +3360,10 @@ function applySurfaceSettings() {
 }
 
 function bindSurfaceTools() {
-  $("#surface-select").addEventListener("change", (/** @type {any} */ event) => selectSurface(event.target.value));
   $("#add-page").addEventListener("click", addPage);
-  const layerMenu = $("#add-layer-menu");
-  $("#add-bottom-layer").addEventListener("click", () => { addLayer("bottom"); layerMenu.open = false; });
-  $("#add-top-layer").addEventListener("click", () => { addLayer("top"); layerMenu.open = false; });
-  // Native <details> has no built-in "close on outside click" - without
-  // this the menu stays open until the summary is clicked again, unlike
-  // every other menu/dropdown in the app.
-  document.addEventListener("click", (/** @type {any} */ event) => {
-    if (layerMenu.open && !layerMenu.contains(event.target)) layerMenu.open = false;
-  });
+  // The add-layer menu is a popover-menu: picking a layer closes it.
+  $("#add-bottom-layer").addEventListener("click", () => addLayer("bottom"));
+  $("#add-top-layer").addEventListener("click", () => addLayer("top"));
   $("#surface-up").addEventListener("click", () => moveActivePage(-1));
   $("#surface-down").addEventListener("click", () => moveActivePage(1));
   $("#delete-surface").addEventListener("click", deleteActiveSurface);
@@ -3421,9 +3419,7 @@ function renderSurfaceToolbar() {
   const entries = surfaceEntries();
   const entry = activeSurfaceEntry();
   renderPalette();
-  const select = $("#surface-select");
-  select.replaceChildren(...entries.map((item) => new Option(item.label, item.key)));
-  select.value = entry.key;
+  renderSurfaceTabs($("#surface-tabs"), entries, entry.key, selectSurface);
   $("#add-bottom-layer").disabled = Boolean(state.project.bottom_layer);
   $("#add-top-layer").disabled = Boolean(state.project.top_layer);
   $("#surface-up").disabled = entry.kind !== "page" || entry.index === 0;
@@ -3585,6 +3581,10 @@ function clearBackgroundPreview() {
 function renderDesignerStatus() {
   const name = state.projectName || t("designer.status.localProject");
   $("#designer-status").textContent = `${state.projectDirty ? t("designer.status.unsavedPrefix") : ""}${name}`;
+  renderProjectStatus(document, {
+    name, dirty: Boolean(state.projectDirty),
+    emptyCanvas: state.canvasMode === "widgets" && activeWidgetRoots().length === 0,
+  });
 }
 
 // --- Glow lines (ported GlowLine editor) ------------------------------------
