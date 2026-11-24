@@ -1034,3 +1034,4 @@ dialog::backdrop { background: #03070bc7; }
 .devices-view.no-selection:not(.no-devices) .device-panel { display: none; }
 .devices-view.no-selection:not(.no-devices) .device-detail-empty { display: block; padding: 18px; color: var(--muted); max-width: 46ch; }
 .health:not(.ok) { color: var(--warning); }
+@media (max-width: 700px) { #health-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }

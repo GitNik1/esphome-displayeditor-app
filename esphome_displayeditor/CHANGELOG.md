@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+- Questions (discard changes, delete, publish, install, restore ...) open in
+  an app dialog instead of the browser's `confirm()`, which some embedded
+  browsers suppress entirely. Destructive questions have a red button and
+  start focused on *Cancel*.
+- Designer: the left sidebar uses tabs (*Widgets*, *Tree*, *Styles*,
+  *Display*); new, open, import, the app storage and download sit in one
+  project menu that names the open project and flags unsaved work; pages and
+  layers are tabs above the canvas, and an empty canvas says how to start.
+  `?` (or the toolbar's *?*) lists all keyboard shortcuts.
+- Configurations: a line under the toolbar names the next step; diff and
+  merge wait while the editor has unsaved edits, like publish already did;
+  `Ctrl+S` saves the draft and `Ctrl+F` / `F3` search; the output panel has
+  a header with pass/fail and a close button; leaving the page warns about
+  unsaved YAML.
+- Viewer: unapplied scenario edits are no longer lost to `Escape` or
+  *Close*; the scenario that ran last is marked; `Ctrl+Enter` applies
+  scenarios; arrows / Page Up/Down, `+`, `-`, `0`, `1` and `R` page, zoom and
+  reset.
+- Devices: device info as a key/value list, an entity and state filter,
+  sub-tabs only once a device is picked, and the header names the backend
+  state (connected / degraded / unreachable). On a phone the header keeps
+  only the coloured dot.
+- Fixed: the device id and key reference checks were skipped because their
+  patterns were invalid in the browser's `v`-flag regex mode; a rejected
+  encryption key no longer leaves a half-created device behind; the key
+  reference defaults to the device id.
+- Fixed: the add-layer menu closes on a click outside it again.
+
 ## 0.402.0
 
 - **Publishing waits until the editor's edits are saved.** Publishing sends
