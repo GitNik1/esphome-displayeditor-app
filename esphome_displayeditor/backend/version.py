@@ -1,3 +1,3 @@
 """Single application-version fallback used outside container builds."""
 
-APP_VERSION = "0.402.0"
+APP_VERSION = "0.403.0"

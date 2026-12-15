@@ -34,6 +34,19 @@ class RateLimiter:
         self.window_seconds = window_seconds
         self._requests: dict[tuple[str, str], deque[float]] = defaultdict(deque)
         self._lock = threading.Lock()
+        self._next_sweep: float | None = None
+
+    def _sweep(self, cutoff: float) -> None:
+        """Drop every bucket whose newest request has left the window.
+
+        Identities are keyed by client address on the unauthenticated MCP
+        pre-auth limiter, so without this every address that ever knocked
+        kept its entry for the life of the process. Runs at most once per
+        window, so its cost stays proportional to the identities active in
+        roughly the last two windows. Caller holds the lock."""
+        stale = [key for key, queue in self._requests.items() if not queue or queue[-1] <= cutoff]
+        for key in stale:
+            del self._requests[key]
 
     def check(
         self,
@@ -48,11 +61,14 @@ class RateLimiter:
         if write:
             buckets.append(("write", self.write_limit))
 
+        cutoff = timestamp - self.window_seconds
         with self._lock:
+            if self._next_sweep is None or timestamp >= self._next_sweep:
+                self._sweep(cutoff)
+                self._next_sweep = timestamp + self.window_seconds
             queues: list[tuple[deque[float], int]] = []
             for bucket, limit in buckets:
                 queue = self._requests[(identity, bucket)]
-                cutoff = timestamp - self.window_seconds
                 while queue and queue[0] <= cutoff:
                     queue.popleft()
                 if len(queue) >= limit:
