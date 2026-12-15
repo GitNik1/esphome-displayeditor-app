@@ -75,6 +75,46 @@ def test_rejects_private_font_host_even_before_http(tmp_path: Path, monkeypatch)
     assert session.calls == []
 
 
+def test_dns_rebinding_after_the_check_never_connects(tmp_path: Path, monkeypatch) -> None:
+    # First lookup (the URL check) answers with a public address, every later
+    # one (the connection) with loopback: the classic rebinding sequence.
+    answers = iter([[(2, 1, 6, "", ("93.184.216.34", 80))]])
+    monkeypatch.setattr(
+        "backend.font_sources.socket.getaddrinfo",
+        lambda *_args, **_kwargs: next(answers, [(2, 1, 6, "", ("127.0.0.1", 80))]),
+    )
+    connected = []
+    monkeypatch.setattr(
+        "backend.font_sources.create_connection",
+        lambda address, *_args, **_kwargs: connected.append(address),
+    )
+    service = FontSourceService(FilesystemBackend(settings(tmp_path)), max_size=4096)
+
+    with pytest.raises(ApiError) as raised:
+        service.update("icons", "http://rebind.example/icons.ttf")
+
+    assert raised.value.error == "invalid_font_url"
+    assert raised.value.status_code == 422
+    assert connected == []
+
+
+def test_default_session_connects_to_the_checked_address(tmp_path: Path, monkeypatch) -> None:
+    connected = []
+
+    def refuse(address, *_args, **_kwargs):
+        connected.append(address)
+        raise ConnectionRefusedError("test stops here")
+
+    monkeypatch.setattr("backend.font_sources.create_connection", refuse)
+    service = FontSourceService(FilesystemBackend(settings(tmp_path)), max_size=4096)
+
+    with pytest.raises(ApiError) as raised:
+        service.update("icons", "http://fonts.example/icons.ttf")
+
+    assert raised.value.error == "font_source_unavailable"
+    assert connected == [("93.184.216.34", 80)]
+
+
 def test_conditional_check_reports_unchanged_on_304(tmp_path: Path) -> None:
     session = FakeSession([FakeResponse(304)])
     service = FontSourceService(FilesystemBackend(settings(tmp_path)), max_size=4096, session=session)
