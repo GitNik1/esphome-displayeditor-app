@@ -13,6 +13,11 @@ from urllib.parse import urljoin, urlsplit
 
 import requests
 from fontTools.ttLib import TTFont, TTLibError
+from requests.adapters import HTTPAdapter
+from urllib3.connection import HTTPConnection, HTTPSConnection
+from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
+from urllib3.exceptions import ConnectTimeoutError, NameResolutionError, NewConnectionError
+from urllib3.util.connection import create_connection
 
 from .errors import ApiError
 from .filesystem import FilesystemBackend
@@ -39,13 +44,127 @@ def is_mdi_webfont_url(url: str) -> bool:
     return bool(_MDI_WEBFONT_PATTERN.search(str(url or "").strip()))
 
 
+class _UnsafeFontHost(Exception):
+    """A font host resolved to an address outside the public internet.
+
+    Deliberately not an OSError: urllib3 and requests wrap OSErrors into
+    their own connection errors, while this one has to reach
+    FontSourceService unchanged so it can be reported as a 422.
+    """
+
+
+def _resolve_public(host: str, port: int | None) -> list[str]:
+    """Resolve ``host`` and return its addresses, refusing every result
+    unless all of them are global. Name-resolution failures propagate as
+    OSError (socket.gaierror)."""
+    infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    if not infos:
+        raise socket.gaierror("Font host could not be resolved.")
+    addresses: list[str] = []
+    for info in infos:
+        try:
+            ip = ipaddress.ip_address(info[4][0].split("%", 1)[0])
+        except ValueError as exc:
+            raise _UnsafeFontHost("Font host resolved to an invalid address.") from exc
+        if not ip.is_global:
+            raise _UnsafeFontHost("Private or local font hosts are not allowed.")
+        if str(ip) not in addresses:
+            addresses.append(str(ip))
+    return addresses
+
+
+def _connect_public(connection: HTTPConnection):
+    """Open the socket for one urllib3 connection to a checked address.
+
+    Checking the host once before the request is not enough: urllib3 would
+    resolve the name a second time to connect, and a DNS server that
+    answers with a public address first and a private one second (DNS
+    rebinding) would steer the download into the local network. Here the
+    name is resolved exactly once, every address is checked, and the socket
+    is opened to the checked IP literal. TLS still verifies the certificate
+    against the original host name, which urllib3 keeps on the connection.
+    """
+    host = getattr(connection, "_dns_host", connection.host)
+    try:
+        addresses = _resolve_public(host, connection.port)
+    except socket.gaierror as exc:
+        raise NameResolutionError(connection.host, connection, exc) from exc
+    except OSError as exc:
+        raise NewConnectionError(
+            connection, f"Failed to establish a new connection: {exc}"
+        ) from exc
+
+    failure: Exception | None = None
+    for address in addresses:
+        try:
+            sock = create_connection(
+                (address, connection.port),
+                connection.timeout,
+                source_address=connection.source_address,
+                socket_options=connection.socket_options,
+            )
+        except TimeoutError as exc:
+            failure = ConnectTimeoutError(
+                connection,
+                f"Connection to {connection.host} timed out. (connect timeout={connection.timeout})",
+            )
+            failure.__cause__ = exc
+        except OSError as exc:
+            failure = NewConnectionError(
+                connection, f"Failed to establish a new connection: {exc}"
+            )
+            failure.__cause__ = exc
+        else:
+            return sock
+    raise failure or NewConnectionError(connection, "Font host has no address.")
+
+
+class _PublicHTTPConnection(HTTPConnection):
+    def _new_conn(self):
+        return _connect_public(self)
+
+
+class _PublicHTTPSConnection(HTTPSConnection):
+    def _new_conn(self):
+        return _connect_public(self)
+
+
+class _PublicHTTPConnectionPool(HTTPConnectionPool):
+    ConnectionCls = _PublicHTTPConnection
+
+
+class _PublicHTTPSConnectionPool(HTTPSConnectionPool):
+    ConnectionCls = _PublicHTTPSConnection
+
+
+class _PublicOnlyAdapter(HTTPAdapter):
+    """Transport adapter whose connections only ever reach global addresses."""
+
+    def init_poolmanager(self, *args, **kwargs) -> None:
+        super().init_poolmanager(*args, **kwargs)
+        self.poolmanager.pool_classes_by_scheme = {
+            "http": _PublicHTTPConnectionPool,
+            "https": _PublicHTTPSConnectionPool,
+        }
+
+
+def _public_only_session() -> requests.Session:
+    session = requests.Session()
+    adapter = _PublicOnlyAdapter()
+    session.mount("http://", adapter)
+    session.mount("https://", adapter)
+    return session
+
+
 class FontSourceService:
     """Check and download public HTTP(S) font sources on user request.
 
     Redirect targets and every resolved address are checked before each
-    request. Environment proxy settings are intentionally ignored so a
-    configured proxy cannot turn this endpoint into an internal-network
-    request primitive.
+    request, and the default session connects only to addresses it has
+    checked itself (see ``_connect_public``), so DNS rebinding between the
+    check and the connection cannot reach the local network. Environment
+    proxy settings are intentionally ignored so a configured proxy cannot
+    turn this endpoint into an internal-network request primitive.
     """
 
     def __init__(
@@ -57,7 +176,7 @@ class FontSourceService:
     ) -> None:
         self.filesystem = filesystem
         self.max_size = min(max(int(max_size), 64 * 1024), 16 * 1024 * 1024)
-        self.session = session or requests.Session()
+        self.session = session or _public_only_session()
         self.session.trust_env = False
 
     @staticmethod
@@ -69,20 +188,14 @@ class FontSourceService:
             raise ApiError("invalid_font_url", "Font URL must not contain credentials.", 422)
         try:
             port = parsed.port
-            addresses = socket.getaddrinfo(parsed.hostname, port, type=socket.SOCK_STREAM)
         except ValueError as exc:
             raise ApiError("invalid_font_url", "Font URL contains an invalid port.", 422) from exc
+        try:
+            _resolve_public(parsed.hostname, port)
+        except _UnsafeFontHost as exc:
+            raise ApiError("invalid_font_url", str(exc), 422) from exc
         except OSError as exc:
             raise ApiError("font_source_unavailable", "Font host could not be resolved.", 502) from exc
-        if not addresses:
-            raise ApiError("font_source_unavailable", "Font host could not be resolved.", 502)
-        for address in addresses:
-            try:
-                ip = ipaddress.ip_address(address[4][0].split("%", 1)[0])
-            except ValueError as exc:
-                raise ApiError("invalid_font_url", "Font host resolved to an invalid address.", 422) from exc
-            if not ip.is_global:
-                raise ApiError("invalid_font_url", "Private or local font hosts are not allowed.", 422)
         return parsed.geturl()
 
     def _request(self, method: str, url: str, *, headers: dict[str, str] | None = None, stream: bool = False):
@@ -98,6 +211,10 @@ class FontSourceService:
                     stream=stream,
                     timeout=(8, 30),
                 )
+            except _UnsafeFontHost as exc:
+                # The name resolved differently at connect time than during
+                # _validate_url (DNS rebinding); nothing was sent.
+                raise ApiError("invalid_font_url", str(exc), 422) from exc
             except requests.RequestException as exc:
                 raise ApiError("font_source_unavailable", "Font source could not be reached.", 502) from exc
             if response.status_code not in {301, 302, 303, 307, 308}:
