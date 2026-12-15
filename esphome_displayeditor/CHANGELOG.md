@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.403.0
+
+- **Security: updated bundled Python libraries.** `mcp` 2.3.0,
+  `opentelemetry-api` 1.46.1, `urllib3` 2.8.1, `pyjwt` 2.15.1 and `certifi`
+  2026.11.20 close known vulnerabilities. Two of them could be reached here:
+  any MCP client with a valid token could stall the MCP server with a long
+  `tracestate`, and MCP sessions never expired. A font host could also
+  exhaust memory with a compressed download.
+- **Security: the font download no longer reaches the local network through
+  DNS rebinding.** The host was checked once, then resolved again to
+  connect; now the connection goes to exactly the address that was checked.
+- The rate limiter forgets callers whose window has passed; before, every
+  address that ever tried the MCP port stayed in memory.
 - Questions (discard changes, delete, publish, install, restore ...) open in
   an app dialog instead of the browser's `confirm()`, which some embedded
   browsers suppress entirely. Destructive questions have a red button and

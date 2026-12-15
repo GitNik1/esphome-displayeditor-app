@@ -195,6 +195,22 @@ def test_rate_limiter_has_separate_write_budget() -> None:
     assert limiter.check("user", write=True, now=61).allowed
 
 
+def test_rate_limiter_forgets_identities_once_their_window_has_passed() -> None:
+    """The MCP pre-auth limiter is keyed by client address: one-off callers
+    must not pile up for the life of the process."""
+    limiter = RateLimiter(read_limit=2, write_limit=2, window_seconds=60)
+
+    for address in range(500):
+        assert limiter.check(f"host-{address}", write=True, now=1).allowed
+    assert limiter.check("busy", write=False, now=50).allowed
+    assert limiter.check("busy", write=False, now=55).allowed
+    assert len(limiter._requests) == 1001
+
+    # The next check after a full window sweeps the stale callers only.
+    assert not limiter.check("busy", write=False, now=62).allowed
+    assert set(limiter._requests) == {("busy", "api")}
+
+
 def test_rate_limiter_gives_asset_reads_their_own_budget() -> None:
     """A page full of images - or a missing animated-image frame requested
     again and again - must not use up the budget saving depends on."""
