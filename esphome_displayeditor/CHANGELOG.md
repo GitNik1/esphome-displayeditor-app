@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.404.0
+
 - Checked against ESPHome 2026.12.1: generated YAML validates the same as on
   2026.11. The Device Builder is now accepted for ESPHome 2026.6 through
   2026.12 (verified against Device Builder 1.30.2: validate, compile and the
