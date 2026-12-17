@@ -94,7 +94,8 @@ def test_compatibility_matrix_is_fail_closed() -> None:
     assert evaluate("1.0.0", "2026.10.0").compatible
     assert evaluate("1.0.0", "2026.10.3").compatible
     assert evaluate("1.0.0", "2026.11.0").compatible
-    assert not evaluate("1.0.0", "2026.12.0").compatible
+    assert evaluate("1.0.0", "2026.12.1").compatible
+    assert not evaluate("1.0.0", "2027.1.0").compatible
     assert not evaluate("1.0.0", "2026.5.9").compatible
     assert not evaluate("1.0.0", "dev").compatible
     assert not evaluate("", "2026.7.0").compatible

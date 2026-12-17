@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Checked against ESPHome 2026.12.1: generated YAML validates the same as on
+  2026.11. The Device Builder is now accepted for ESPHome 2026.6 through
+  2026.12 (verified against Device Builder 1.30.2: validate, compile and the
+  install job chain); before, compile and install stayed disabled on 2026.12.
+
 ## 0.403.0
 
 - **Security: updated bundled Python libraries.** `mcp` 2.3.0,
